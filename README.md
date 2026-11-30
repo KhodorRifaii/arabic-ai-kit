@@ -20,12 +20,12 @@ render('اسمي Omar\n\n- عنصر أول\n- item two\n');
 
 ## What it does
 
-- **Paragraphs and headings** (`p`, `h1`–`h6`), **table cells** (`th`, `td`): `dir="auto"`, so the browser picks the direction from the first strong letter.
+- **Paragraphs, headings and table cells** (`p`, `h1`–`h6`, `th`, `td`): `dir="auto"`, so the browser picks the direction from the first strong letter. A block with no strong letter of its own (a bare number, an emoji, `٣٠٪`) takes the direction of its container instead, so it sits on the same side as its table, list item or quote.
 - **Lists, blockquotes and tables** (`ul`, `ol`, `li`, `blockquote`, `table`): a fixed `rtl` or `ltr` taken from the first strong letter of their own text. A fixed value is needed because `dir="auto"` on a container ignores children that have their own `dir`, so the container would always fall back to left-to-right.
 - **Code** (`pre`, `code`, blocks and inline): always `ltr`, so code never flips inside Arabic text.
 - **Streaming:** call `render` on the full text so far each time a chunk arrives. Rendering a 2 MB document takes about 100 ms, and the direction updates as the text grows.
 
-The rule behind it: the first character with a strong direction decides the block. Arabic, Hebrew, Persian and Urdu letters are right-to-left; Latin, Cyrillic and most other letters are left-to-right. Digits, punctuation, spaces and emoji are skipped. A block with no strong letter gets `dir="auto"`.
+The rule behind it: the first character with a strong direction decides the block. Arabic, Hebrew, Persian and Urdu letters are right-to-left; Latin, Cyrillic and most other letters are left-to-right. Digits, punctuation, spaces and emoji are skipped. A block with no strong letter takes its container's direction (table, list item or quote). At the top level, where there is no container, it gets `dir="auto"`.
 
 ## Install
 
@@ -45,19 +45,26 @@ import { render } from './src/index.js';
 const html = render(markdownFromTheModel);
 ```
 
+Options:
+
+- `render(markdown, { images: false })` shows image syntax as its alt text, with no `<img>` in the output. Use it when the model's output is untrusted: an image URL makes the browser send a request, which a prompt-injected answer could use to leak data.
+- `render(null)` and `render(undefined)` return `''`. Other non-strings throw a `TypeError`.
+
+Raw HTML in the input is escaped, and there is no sanitiser; links with `javascript:` URLs get no live `href`.
+
 Put the result inside any page or component that renders HTML. The output is plain HTML; no CSS is needed for the direction to work.
 
 ## Tests
 
 ```bash
-npm test            # 103 fixture cases, about 0.1 s
+npm test            # 108 fixture cases, about 0.1 s
 npm run test:big    # generated documents up to 10,000 blocks, long streams, timing
 npm i -D playwright && node test/browser.mjs   # real Chromium check (optional)
 ```
 
 - `npm test` renders every case in `fixtures/cases` and checks each block's `dir` attribute and the direction a browser would compute.
 - `npm run test:big` builds large documents in memory from fixed seeds, streams long messages in prefixes, and prints render time. Nothing is written to disk.
-- `test/browser.mjs` renders every fixture block in Chromium and compares the computed direction. Last run: 351 of 351 blocks match.
+- `test/browser.mjs` renders every fixture block in Chromium and compares the computed direction. Last run: 367 of 367 blocks match.
 
 The fixture format is described in [`fixtures/README.md`](fixtures/README.md). The fixtures are plain JSON, so you can reuse them to test any other renderer's bidi handling.
 
@@ -67,7 +74,7 @@ The fixture format is described in [`fixtures/README.md`](fixtures/README.md). T
 src/index.js      render(): markdown-it plugin that sets the dir attributes
 src/bidi.js       first-strong-character detection
 src/rtl-chars.js  right-to-left character ranges
-fixtures/cases/   one JSON file per scenario (103 cases)
+fixtures/cases/   one JSON file per scenario (108 cases)
 test/             run.js (fixtures), big.js (volume), browser.mjs (Chromium), generate.js, lib.js
 SKILL.md          the same guidance written for an AI assistant to load
 ```
@@ -75,8 +82,9 @@ SKILL.md          the same guidance written for an AI assistant to load
 ## Limits
 
 - No terminal output yet. Terminals handle bidi differently, so that is a separate adapter.
+- A top-level block with no strong letter (a lone number or emoji outside any list or table) is left to the browser's default, which is left-to-right. There is no base-direction option yet.
 - Direction follows the first-strong rule only. It is not the full Unicode bidi algorithm, so unusual mixes (an RTL run inside an LTR block, for example) are left to the browser.
-- Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Raw HTML in the input is not rewritten.
+- Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Raw HTML in the input is escaped, not rendered.
 
 ## License
 

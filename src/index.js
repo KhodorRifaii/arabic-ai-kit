@@ -50,8 +50,7 @@ function bidiPlugin(md) {
     // an emoji or "٣٠٪" in an RTL table or list is laid out with its siblings.
     const stack = [];
     const inherited = () => {
-      const top = stack.length ? stack[stack.length - 1] : 'auto';
-      return top === 'auto' ? 'auto' : top;
+      return stack.length ? stack[stack.length - 1] : 'auto';
     };
 
     for (let i = 0; i < tokens.length; i++) {
@@ -86,7 +85,10 @@ function bidiPlugin(md) {
 const md = new MarkdownIt().use(bidiPlugin);
 // Same renderer with images turned off: an image URL makes the browser send a request, which a
 // prompt-injected answer could use to leak data. Use it when the model's output is untrusted.
-const mdNoImages = new MarkdownIt().use(bidiPlugin).disable('image');
+// The image syntax is still parsed, and only the output changes: the alt text is shown as plain
+// text. (Disabling the image rule would leave a stray "!" and a live link, so it is not used.)
+const mdNoImages = new MarkdownIt().use(bidiPlugin);
+mdNoImages.renderer.rules.image = (tokens, i) => esc(tokens[i].content);
 
 /**
  * Render Markdown to HTML with dir attributes on every block.
@@ -94,7 +96,10 @@ const mdNoImages = new MarkdownIt().use(bidiPlugin).disable('image');
  * @param {string|null|undefined} markdown  null or undefined renders as ''.
  * @param {{images?: boolean}} [options]    images: false turns image syntax into plain text.
  */
-export function render(markdown, { images = true } = {}) {
+export function render(markdown, options) {
+  if (options != null && typeof options !== 'object') throw new TypeError('render(markdown, options): options must be an object');
+  const { images = true } = options ?? {};
+  if (typeof images !== 'boolean') throw new TypeError('render(markdown, { images }): images must be a boolean');
   if (markdown == null) return '';
   if (typeof markdown !== 'string') throw new TypeError('render(markdown): expected a string');
   return (images ? md : mdNoImages).render(markdown);
