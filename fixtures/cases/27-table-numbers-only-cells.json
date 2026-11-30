@@ -7,7 +7,7 @@
     {"type": "table", "match": "الشهر", "expected_dir": "rtl", "expected_attr": "rtl"},
     {"type": "table-cell", "match": "الشهر", "expected_dir": "rtl", "expected_attr": "auto"},
     {"type": "table-cell", "match": "المبلغ", "expected_dir": "rtl", "expected_attr": "auto"},
-    {"type": "table-cell", "match": "1200", "expected_dir": "none", "expected_attr": "auto"},
-    {"type": "table-cell", "match": "950.5", "expected_dir": "none", "expected_attr": "auto"}
+    {"type": "table-cell", "match": "1200", "expected_dir": "rtl", "expected_attr": "rtl"},
+    {"type": "table-cell", "match": "950.5", "expected_dir": "rtl", "expected_attr": "rtl"}
   ]
 }

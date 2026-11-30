@@ -10,9 +10,9 @@
     {"type": "table-cell", "match": "Score", "expected_dir": "ltr", "expected_attr": "auto"},
     {"type": "table-cell", "match": "Omar", "expected_dir": "ltr", "expected_attr": "auto"},
     {"type": "table-cell", "match": "خضر", "expected_dir": "rtl", "expected_attr": "auto"},
-    {"type": "table-cell", "match": "95", "expected_dir": "none", "expected_attr": "auto"},
+    {"type": "table-cell", "match": "95", "expected_dir": "none", "expected_attr": "ltr"},
     {"type": "table-cell", "match": "سارة", "expected_dir": "rtl", "expected_attr": "auto"},
     {"type": "table-cell", "match": "Sara", "expected_dir": "ltr", "expected_attr": "auto"},
-    {"type": "table-cell", "match": "٩٠", "expected_dir": "none", "expected_attr": "auto"}
+    {"type": "table-cell", "match": "٩٠", "expected_dir": "none", "expected_attr": "ltr"}
   ]
 }

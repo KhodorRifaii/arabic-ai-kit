@@ -2,7 +2,8 @@ import MarkdownIt from 'markdown-it';
 import { firstStrong } from './bidi.js';
 
 // Elements that get dir="auto": the browser picks the direction from the first strong
-// character of each one.
+// character of each one. If the element has no strong character of its own, it takes the
+// direction of the enclosing container instead (see bidiPlugin).
 const AUTO = new Set(['paragraph_open', 'heading_open', 'th_open', 'td_open']);
 
 // Containers need a fixed direction. dir="auto" skips every descendant that has its own dir,
@@ -13,23 +14,21 @@ const CONTAINERS = new Set([
 ]);
 const LIST_OPEN = new Set(['bullet_list_open', 'ordered_list_open']);
 
-const esc = (s) => MarkdownIt().utils.escapeHtml(s);
+const { escapeHtml } = new MarkdownIt().utils;
+const esc = (s) => escapeHtml(s);
 
-// First strong direction in the container's text (first item, first cell, first paragraph).
-// For a list item, only the item's own text counts (nested lists get their own direction).
-// An item with no strong text of its own that holds a nested list (for example "- " followed by
-// an indented sub-list) takes the direction of the enclosing list: dir="auto" would skip the
-// nested list, find no text and fall back to ltr.
+// Direction from the block's own text (not from nested blocks): 'rtl', 'ltr' or 'none'.
+// For a list item, nested lists are skipped, so an item only counts its own text.
 // Code is skipped because it is always ltr and does not decide the direction.
-function containerDir(tokens, start) {
+function ownDir(tokens, start) {
   const open = tokens[start];
-  let hasNestedList = false;
+  const closeType = open.type.replace('_open', '_close');
   for (let i = start + 1; i < tokens.length; i++) {
     const t = tokens[i];
-    if (t.type === open.type.replace('_open', '_close') && t.level === open.level) break;
+    if (t.type === closeType && t.level === open.level) break;
     if (open.type === 'list_item_open' && LIST_OPEN.has(t.type)) {
-      hasNestedList = true;
-      while (!(tokens[i].type === t.type.replace('_open', '_close') && tokens[i].level === t.level)) i++;
+      const nestedClose = t.type.replace('_open', '_close');
+      while (!(tokens[i].type === nestedClose && tokens[i].level === t.level)) i++;
       continue;
     }
     if (t.type !== 'inline') continue;
@@ -40,20 +39,35 @@ function containerDir(tokens, start) {
       }
     }
   }
-  if (hasNestedList) {
-    let j = start - 1;
-    while (j >= 0 && !(LIST_OPEN.has(tokens[j].type) && tokens[j].level === open.level - 1)) j--;
-    if (j >= 0) return containerDir(tokens, j);
-  }
-  return 'auto';
+  return 'none';
 }
 
 function bidiPlugin(md) {
   md.core.ruler.push('bidi_dir', (state) => {
-    state.tokens.forEach((t, i) => {
-      if (AUTO.has(t.type)) t.attrSet('dir', 'auto');
-      else if (CONTAINERS.has(t.type)) t.attrSet('dir', containerDir(state.tokens, i));
-    });
+    const tokens = state.tokens;
+    // Direction of each open container, innermost last. A block with no strong text of its
+    // own inherits the innermost container's direction, so neutral content such as "12",
+    // an emoji or "٣٠٪" in an RTL table or list is laid out with its siblings.
+    const stack = [];
+    const inherited = () => {
+      const top = stack.length ? stack[stack.length - 1] : 'auto';
+      return top === 'auto' ? 'auto' : top;
+    };
+
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (CONTAINERS.has(t.type)) {
+        const own = ownDir(tokens, i);
+        const d = own !== 'none' ? own : inherited();
+        t.attrSet('dir', d);
+        stack.push(d);
+      } else if (t.nesting === -1 && CONTAINERS.has(t.type.replace('_close', '_open'))) {
+        stack.pop();
+      } else if (AUTO.has(t.type)) {
+        const own = ownDir(tokens, i);
+        t.attrSet('dir', own === 'none' ? inherited() : 'auto');
+      }
+    }
   });
 
   // Code is always left to right, whatever surrounds it.
@@ -70,8 +84,18 @@ function bidiPlugin(md) {
 }
 
 const md = new MarkdownIt().use(bidiPlugin);
+// Same renderer with images turned off: an image URL makes the browser send a request, which a
+// prompt-injected answer could use to leak data. Use it when the model's output is untrusted.
+const mdNoImages = new MarkdownIt().use(bidiPlugin).disable('image');
 
-/** Render Markdown to HTML with dir attributes on every block. */
-export function render(markdown) {
-  return md.render(markdown);
+/**
+ * Render Markdown to HTML with dir attributes on every block.
+ * Raw HTML in the input is escaped (markdown-it html:false), and there is no sanitiser.
+ * @param {string|null|undefined} markdown  null or undefined renders as ''.
+ * @param {{images?: boolean}} [options]    images: false turns image syntax into plain text.
+ */
+export function render(markdown, { images = true } = {}) {
+  if (markdown == null) return '';
+  if (typeof markdown !== 'string') throw new TypeError('render(markdown): expected a string');
+  return (images ? md : mdNoImages).render(markdown);
 }

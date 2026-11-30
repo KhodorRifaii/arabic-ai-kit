@@ -5,6 +5,17 @@ import { render } from '../src/index.js';
 import { generateDocument } from './generate.js';
 import { elements, text, attr, effective, firstStrong, textNoCode, expectedItemDir, checkBlock, TAGS } from './lib.js';
 
+// Nearest enclosing container's fixed direction (rtl or ltr), or 'auto' at the top level.
+function inheritedDir(e) {
+  for (let a = e.parentNode; a; a = a.parentNode) {
+    if (['ul', 'ol', 'blockquote', 'table', 'li'].includes(a.tagName)) {
+      const d = attr(a, 'dir');
+      if (d === 'rtl' || d === 'ltr') return d;
+    }
+  }
+  return 'auto';
+}
+
 let failures = 0;
 const fail = (msg) => { failures++; if (failures <= 40) console.log('  FAIL ' + msg); };
 
@@ -32,7 +43,10 @@ for (const [seed, n] of SIZES) {
     const c = (index.get(b.match) ?? []).filter((e) => TAGS[b.type].includes(e.tagName));
     if (!c.length) { fail(`seed ${seed} ${b.type} ${b.match}: element not found`); continue; }
     const e = c.reduce((a, x) => (x.len < a.len ? x : a));
-    for (const err of checkBlock(e, b, `seed ${seed} ${b.type} ${b.match}`)) fail(err);
+    // A block with no strong text of its own takes the direction of its nearest container
+    // (or stays auto at the top level). The generator cannot know the container, so read it here.
+    const want = b.expected_dir === 'none' ? inheritedDir(e) : b.expected_attr;
+    for (const err of checkBlock(e, { ...b, expected_attr: want }, `seed ${seed} ${b.type} ${b.match}`)) fail(err);
   }
   const kb = (s) => (Buffer.byteLength(s) / 1024).toFixed(0);
   console.log(`${failures === before ? 'ok  ' : 'FAIL'} document seed ${seed}: ${doc.blockCount} blocks, ${doc.checks.length} checks, ${kb(doc.markdown)} KB markdown, ${kb(html)} KB html, ${els.length} elements`);
@@ -91,13 +105,17 @@ function checkPrefix(name, prefix, len) {
     const d = attr(e, 'dir');
     const t = e.tagName;
     if (['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th'].includes(t)) {
-      if (d !== 'auto') fail(`${label}: <${t}> dir expected auto, got ${d ?? 'none'}`);
+      const own = firstStrong(textNoCode(e));
+      const want = own === 'none' ? inheritedDir(e) : 'auto';
+      if (d !== want) fail(`${label}: <${t}> dir expected ${want}, got ${d ?? 'none'}`);
     } else if (['ul', 'ol', 'blockquote', 'table'].includes(t)) {
       const s = firstStrong(textNoCode(e));
-      if (d !== (s === 'none' ? 'auto' : s)) fail(`${label}: <${t}> dir expected ${s === 'none' ? 'auto' : s}, got ${d ?? 'none'}`);
+      const want = s === 'none' ? inheritedDir(e) : s;
+      if (d !== want) fail(`${label}: <${t}> dir expected ${want}, got ${d ?? 'none'}`);
     } else if (t === 'li') {
       const s = expectedItemDir(e);
-      if (d !== (s === 'none' ? 'auto' : s)) fail(`${label}: <li> dir expected ${s === 'none' ? 'auto' : s}, got ${d ?? 'none'}`);
+      const want = s === 'none' ? inheritedDir(e) : s;
+      if (d !== want) fail(`${label}: <li> dir expected ${want}, got ${d ?? 'none'}`);
     } else if (t === 'pre') {
       const inner = e.childNodes.find((n) => n.tagName === 'code');
       if (d !== 'ltr' || attr(inner, 'dir') !== 'ltr') fail(`${label}: <pre>/<code> dir expected ltr`);

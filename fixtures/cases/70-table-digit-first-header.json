@@ -5,10 +5,10 @@
   "partial": false,
   "blocks": [
     {"type": "table", "match": "الاسم", "expected_dir": "rtl", "expected_attr": "rtl"},
-    {"type": "table-cell", "match": "1", "expected_dir": "none", "expected_attr": "auto"},
+    {"type": "table-cell", "match": "1", "expected_dir": "rtl", "expected_attr": "rtl"},
     {"type": "table-cell", "match": "الاسم", "expected_dir": "rtl", "expected_attr": "auto"},
     {"type": "table-cell", "match": "Role", "expected_dir": "ltr", "expected_attr": "auto"},
-    {"type": "table-cell", "match": "2", "expected_dir": "none", "expected_attr": "auto"},
+    {"type": "table-cell", "match": "2", "expected_dir": "rtl", "expected_attr": "rtl"},
     {"type": "table-cell", "match": "عمر", "expected_dir": "rtl", "expected_attr": "auto"},
     {"type": "table-cell", "match": "Engineer", "expected_dir": "ltr", "expected_attr": "auto"}
   ]

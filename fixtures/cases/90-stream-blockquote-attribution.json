@@ -11,7 +11,7 @@
     { "markdown": "> العلم نور\n>\n> —",
       "blocks": [
         {"type": "blockquote", "match": "العلم", "expected_dir": "rtl", "expected_attr": "rtl"},
-        {"type": "paragraph", "match": "—", "expected_dir": "none", "expected_attr": "auto"}
+        {"type": "paragraph", "match": "—", "expected_dir": "none", "expected_attr": "rtl"}
       ] },
     { "markdown": "> العلم نور\n>\n> — Einstein",
       "blocks": [
