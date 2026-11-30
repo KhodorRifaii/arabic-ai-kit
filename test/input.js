@@ -46,6 +46,8 @@ test('bidi isolates do not decide the direction of the text around them', () => 
   assert.match(render('- \u2066abc\u2069 123', { dir: 'rtl' }), /<li dir="rtl">/);
   // Embedding controls are skipped, so the Arabic letter decides.
   assert.match(render('- \u202Bمرحبا\u202C'), /<li dir="rtl">/);
+});
+
 test('terminal output: one line per block, isolates by direction, no markdown syntax', () => {
   const out = renderTerminal('# مرحبا\n\n- عنصر أول\n- item two\n\n1. خطوة\n');
   assert.equal(out, '\u2067مرحبا\u2069\n• \u2067عنصر أول\u2069\n• \u2066item two\u2069\n1. \u2067خطوة\u2069\n');
