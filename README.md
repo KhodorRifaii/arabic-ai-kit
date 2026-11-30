@@ -1,4 +1,4 @@
-# bidi-markdown-kit (local draft, not published)
+# arabic-ai-kit
 
 Markdown to HTML with correct `dir` attributes for mixed Arabic and English text.
 

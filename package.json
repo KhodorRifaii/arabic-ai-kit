@@ -1,5 +1,5 @@
 {
-  "name": "bidi-markdown-kit",
+  "name": "arabic-ai-kit",
   "version": "0.1.0",
   "private": true,
   "description": "Markdown to HTML with correct dir attributes for mixed Arabic and English text (local draft).",
@@ -13,6 +13,7 @@
     "markdown-it": "^15.0.3"
   },
   "devDependencies": {
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "playwright": "^1.65.1"
   }
 }
