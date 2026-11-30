@@ -4,9 +4,10 @@ import { firstStrong } from './bidi.js';
 // Terminal output: plain text, one line per block of content, with each line's text wrapped in a
 // Unicode isolate (RLI for right-to-left, LRI for left-to-right) so terminals that run the bidi
 // algorithm show the line in the right direction. Terminals without bidi support show the text in
-// logical order. Markdown syntax is removed. Control characters (escape sequences, bells) and bidi
-// embedding or isolate controls from the input are removed, since the text usually comes from a
-// model and must not drive the user's terminal.
+// logical order. Markdown syntax is removed. Control characters (escape sequences, bells), bidi
+// embedding and isolate controls, line and paragraph separators and invisible tag characters are
+// removed from the input, since the text usually comes from a model and must not drive the user's
+// terminal or hide text.
 
 const RLI = '⁧';
 const LRI = '⁦';
@@ -14,13 +15,23 @@ const PDI = '⁩';
 
 const md = new MarkdownIt();
 
-// C0 and C1 control characters, except tab and newline (handled separately).
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
-// Bidi embeddings, overrides and isolates from the input (LRM, RLM and ALM are kept: they are marks).
-const BIDI_CONTROL = /[‪-‮⁦-⁩]/g;
+// Characters removed from the input, as code point ranges (written as numbers so the source stays
+// plain ASCII): C0 and C1 controls except tab (turned into spaces); bidi embeddings, overrides and
+// isolates; line and paragraph separators; deprecated formatting characters; invisible tag
+// characters. LRM, RLM and ALM are kept: they are marks.
+const REMOVED = [
+  [0x00, 0x08], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f, 0x9f],
+  [0x202a, 0x202e], [0x2066, 0x2069], [0x2028, 0x2029], [0x206a, 0x206f], [0xe0000, 0xe007f],
+];
 
 function clean(text) {
-  return text.replace(BIDI_CONTROL, '').replace(CONTROL, '').replace(/\t/g, '    ');
+  let out = '';
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    if (c === 0x09) out += '    ';
+    else if (!REMOVED.some(([lo, hi]) => c >= lo && c <= hi)) out += ch;
+  }
+  return out;
 }
 
 function isolate(line) {
@@ -60,8 +71,8 @@ function findClose(tokens, i) {
   return tokens.length - 1;
 }
 
-// Render tokens[start..end) into an array of content lines (no quote bars or list indents: the
-// caller adds those, so nesting composes).
+// Render tokens[start..end) into an array of content lines. The caller adds quote bars and list
+// indents, so nested blocks compose.
 function renderRange(tokens, start, end) {
   const out = [];
   let i = start;
@@ -80,14 +91,21 @@ function renderRange(tokens, start, end) {
       i = close + 1;
     } else if (t.type === 'table_open') {
       const close = findClose(tokens, i);
+      // One direction for the whole table, from all its text, so the column order is the same on
+      // every row. Newlines inside a cell become spaces so each row stays one line.
+      const rows = [];
       for (let j = i; j < close; j++) {
         if (tokens[j].type !== 'tr_open') continue;
         const cells = [];
         for (let k = j + 1; tokens[k].type !== 'tr_close'; k++) {
-          if (tokens[k].type === 'inline') cells.push(inlineText(tokens[k]));
+          if (tokens[k].type === 'inline') cells.push(inlineText(tokens[k]).replace(/\n/g, ' '));
         }
-        const row = cells.join(' │ ');
-        if (row) out.push(isolate(row));
+        rows.push(cells.join(' │ '));
+      }
+      const tableDir = firstStrong(rows.join(' '));
+      for (const row of rows) {
+        if (!row) continue;
+        out.push(tableDir === 'rtl' ? `${RLI}${row}${PDI}` : tableDir === 'ltr' ? `${LRI}${row}${PDI}` : row);
       }
       i = close + 1;
     } else if (t.type === 'fence' || t.type === 'code_block') {
