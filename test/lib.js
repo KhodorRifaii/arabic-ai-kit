@@ -83,7 +83,12 @@ export function checkBlock(e, b, label) {
     if (!inner) errs.push(`${label}: no inner code element`);
     else if (attr(inner, 'dir') !== 'ltr') errs.push(`${label}: inner code dir expected ltr, got ${attr(inner, 'dir') ?? 'none'}`);
   }
-  if (b.type === 'list-item') {
+  // A block with no strong character of its own inherits the direction of the enclosing container.
+  const inherits = b.expected_dir !== 'none' && !isCode && firstStrong(b.type === 'list-item' ? ownText(e) : textNoCode(e)) === 'none';
+  if (inherits) {
+    const parent = e.up ? effective(e.up) : 'ltr';
+    if (b.expected_dir !== parent) errs.push(`${label}: neutral block must inherit ${parent} from its container, expected_dir is ${b.expected_dir}`);
+  } else if (b.type === 'list-item') {
     const want = expectedItemDir(e);
     if (b.expected_dir !== want) errs.push(`${label}: expected_dir ${b.expected_dir} disagrees with the list-item rule (${want})`);
   } else if (!isCode && b.expected_dir !== firstStrong(textNoCode(e))) errs.push(`${label}: expected_dir ${b.expected_dir} disagrees with first-strong ${firstStrong(textNoCode(e))}`);

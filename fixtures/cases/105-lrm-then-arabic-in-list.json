@@ -1,0 +1,20 @@
+{
+  "id": "105-lrm-then-arabic-in-list",
+  "description": "LRM (U+200E, bidi class L) before Arabic: the mark is a strong ltr character, so the item is ltr.",
+  "markdown": "- \u200eمرحبا\n",
+  "partial": false,
+  "blocks": [
+    {
+      "type": "list",
+      "match": "مرحبا",
+      "expected_dir": "ltr",
+      "expected_attr": "ltr"
+    },
+    {
+      "type": "list-item",
+      "match": "مرحبا",
+      "expected_dir": "ltr",
+      "expected_attr": "ltr"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "104-rlm-then-english-in-list",
+  "description": "RLM (U+200F, bidi class R) before English: the mark is a strong rtl character, so the item is rtl even though the visible text is English.",
+  "markdown": "- \u200fhello world\n",
+  "partial": false,
+  "blocks": [
+    {
+      "type": "list",
+      "match": "hello world",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "list-item",
+      "match": "hello world",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    }
+  ]
+}

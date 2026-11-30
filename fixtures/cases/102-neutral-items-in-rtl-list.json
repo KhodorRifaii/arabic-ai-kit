@@ -1,0 +1,36 @@
+{
+  "id": "102-neutral-items-in-rtl-list",
+  "description": "Arabic list followed by items with only digits and only an emoji. Neutral items inherit the list direction (rtl). Checked in Chromium for alignment too (align: right).",
+  "markdown": "- مرحبا\n- 123\n- 👍\n",
+  "partial": false,
+  "blocks": [
+    {
+      "type": "list",
+      "match": "مرحبا",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "list-item",
+      "match": "مرحبا",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "list-item",
+      "match": "123",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl",
+      "align": "right",
+      "note": "No strong character: inherits the rtl list. Today li gets dir=auto and computes ltr."
+    },
+    {
+      "type": "list-item",
+      "match": "👍",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl",
+      "align": "right",
+      "note": "Emoji only: same rule."
+    }
+  ]
+}

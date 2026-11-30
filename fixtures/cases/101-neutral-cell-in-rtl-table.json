@@ -1,0 +1,34 @@
+{
+  "id": "101-neutral-cell-in-rtl-table",
+  "description": "Neutral-only table cell (a number) in a table with Arabic headers. The cell has no strong character, so it inherits the table's direction (rtl) instead of falling back to ltr. expected_attr is rtl: the cell must carry an explicit dir. Checked in Chromium for alignment too (align: right).",
+  "markdown": "| الاسم | العمر |\n|---|---|\n| خضر | 12 |\n",
+  "partial": false,
+  "blocks": [
+    {
+      "type": "table",
+      "match": "الاسم",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "table-cell",
+      "match": "الاسم",
+      "expected_dir": "rtl",
+      "expected_attr": "auto"
+    },
+    {
+      "type": "table-cell",
+      "match": "خضر",
+      "expected_dir": "rtl",
+      "expected_attr": "auto"
+    },
+    {
+      "type": "table-cell",
+      "match": "12",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl",
+      "align": "right",
+      "note": "Neutral cell inherits rtl from the table. Today it is dir=auto, which browsers resolve to ltr."
+    }
+  ]
+}

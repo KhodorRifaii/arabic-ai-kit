@@ -16,6 +16,7 @@ Top level of a case file:
   - `expected_dir`: `rtl`, `ltr` or `none`.
   - `expected_attr`: `auto`, `rtl` or `ltr`.
   - `pick`: optional, `outermost` or `innermost`, to choose between nested blocks that contain the same text (default: the smallest block, or the first list, table or blockquote).
+  - `align`: optional, `right`. Only the Chromium check (`test/browser.mjs`) uses it: the block's text must sit on the right side of its box (used for neutral blocks inside rtl containers).
   - `note`: optional explanation.
 
 ### expected_dir
@@ -139,3 +140,15 @@ What the adapter must emit as the `dir` attribute on that element: `auto` (brows
 - Each case is a small, realistic Lebanese or Modern Arabic sentence with English tech words (AI, RAG, pgvector, Render).
 - The reference packages markdown-it-bidi and rehype-github-dir set `dir="auto"` on h1, p, ul, ol, table and cells, but not on `li`, `pre` or `code`, and markdown-it-bidi leaves the first `th` without `dir`. The kit must add those.
 - `expected_dir` was checked against the Unicode first-strong rule (Python `unicodedata`) and against the reference output with the `dir` attribute resolved the way a browser does. Differences are the cases above that name the kit's job.
+
+## Gap cases (added from Rami's review)
+
+| File | What it checks |
+|---|---|
+| `101-neutral-cell-in-rtl-table` | Number-only cell in a table with Arabic headers inherits rtl (attr rtl) and is right-aligned. |
+| `102-neutral-items-in-rtl-list` | List items `123` and an emoji in an Arabic list inherit rtl (attr rtl) and are right-aligned. |
+| `103-neutral-paragraph-in-rtl-list-item` | Paragraph `٣٠٪` inside an rtl list item inherits rtl and is right-aligned. |
+| `104-rlm-then-english-in-list` | RLM (U+200F) before English: strong rtl, so the item is rtl. |
+| `105-lrm-then-arabic-in-list` | LRM (U+200E) before Arabic: strong ltr, so the item is ltr. |
+
+A block with no strong character inside a container now inherits the container's direction (cases 101 to 103). Older cases that still say `none` for a neutral cell or paragraph inside an rtl container (27, 70, 71, 90) contradict this and are not updated yet; `test/browser.mjs` reports them.

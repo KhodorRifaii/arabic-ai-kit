@@ -1,0 +1,34 @@
+{
+  "id": "103-neutral-paragraph-in-rtl-list-item",
+  "description": "Loose Arabic list item whose second paragraph is only Arabic-Indic digits and a percent sign. The paragraph has no strong character, so it inherits the rtl item. Checked in Chromium for alignment too (align: right).",
+  "markdown": "- مرحبا\n\n  ٣٠٪\n",
+  "partial": false,
+  "blocks": [
+    {
+      "type": "list",
+      "match": "مرحبا",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "list-item",
+      "match": "مرحبا",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl"
+    },
+    {
+      "type": "paragraph",
+      "match": "مرحبا",
+      "expected_dir": "rtl",
+      "expected_attr": "auto"
+    },
+    {
+      "type": "paragraph",
+      "match": "٣٠٪",
+      "expected_dir": "rtl",
+      "expected_attr": "rtl",
+      "align": "right",
+      "note": "Neutral paragraph inside an rtl item inherits rtl. Today p gets dir=auto and computes ltr."
+    }
+  ]
+}

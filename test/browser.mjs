@@ -1,6 +1,7 @@
 // Real-browser check (dev only, not part of `npm test`).
 // Renders every fixture block in Chromium and compares the computed `direction` with
-// expected_dir (skipped for "none"). Needs Playwright in node_modules; it is not a dependency
+// expected_dir ("none" blocks must match their container's direction; blocks with
+// "align": "right" must also sit on the right side). Needs Playwright in node_modules; it is not a dependency
 // of this project, so install it yourself if you want to run this:  npm i -D playwright
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,6 +28,7 @@ export function pageCheck(jobs) {
   };
   const out = [];
   const box = document.createElement('div');
+  box.style.width = '600px';
   document.body.appendChild(box);
   for (const j of jobs) {
     box.innerHTML = j.html;
@@ -39,7 +41,16 @@ export function pageCheck(jobs) {
       const label = `${j.file}[${j.step}] ${b.type} "${b.match.slice(0, 20)}"`;
       if (!e) { out.push(`${label}: element not found`); continue; }
       const got = getComputedStyle(e).direction;
-      if (b.expected_dir !== 'none' && got !== b.expected_dir) out.push(`${label}: expected ${b.expected_dir}, browser computed ${got}`);
+      // "none" blocks have no strong character: they must follow the enclosing container's direction.
+      const want = b.expected_dir === 'none' ? (e.parentElement && e.parentElement !== box ? getComputedStyle(e.parentElement).direction : 'ltr') : b.expected_dir;
+      if (got !== want) out.push(`${label}: expected ${want}${b.expected_dir === 'none' ? ' (inherited, block is none)' : ''}, browser computed ${got}`);
+      if (b.align === 'right') {
+        // Text of a neutral block in an rtl container must sit on the right (RTL) side.
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const t = r.getBoundingClientRect(), c = e.getBoundingClientRect();
+        if (!(c.right - t.right < t.left - c.left)) out.push(`${label}: not aligned to the right (text ${Math.round(t.left)}-${Math.round(t.right)}, block ${Math.round(c.left)}-${Math.round(c.right)})`);
+      }
     }
   }
   return out;
