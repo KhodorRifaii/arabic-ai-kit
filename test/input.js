@@ -38,3 +38,12 @@ test('dir option sets the direction of top-level neutral blocks', () => {
   assert.equal(render('مرحبا', { dir: 'ltr' }), '<p dir="auto">مرحبا</p>\n', 'strong text keeps auto');
   assert.throws(() => render('x', { dir: 'up' }), TypeError);
 });
+
+test('bidi isolates do not decide the direction of the text around them', () => {
+  // Isolated English inside an Arabic item: the item is rtl.
+  assert.match(render('- \u2067hello\u2069 مرحبا'), /<li dir="rtl">/);
+  // Only isolated English: the item follows the default, not the isolate.
+  assert.match(render('- \u2066abc\u2069 123', { dir: 'rtl' }), /<li dir="rtl">/);
+  // Embedding controls are skipped, so the Arabic letter decides.
+  assert.match(render('- \u202Bمرحبا\u202C'), /<li dir="rtl">/);
+});
