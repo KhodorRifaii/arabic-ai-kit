@@ -56,3 +56,21 @@ test('terminal output: one line per block, isolates by direction, no markdown sy
   assert.throws(() => renderTerminal(5), TypeError);
   assert.ok(!renderTerminal('**bold** text').includes('*'));
 });
+
+test('terminal output keeps tables, multi-paragraph items, quotes in lists and link addresses', () => {
+  assert.match(renderTerminal('| اسم | name |\n|---|---|\n| علي | Ali |\n'), /اسم │ name/);
+  assert.match(renderTerminal('- فقرة أولى\n\n  فقرة ثانية\n\n- next'), /فقرة ثانية/);
+  assert.match(renderTerminal('1. one\n   > quote in item'), /│ /);
+  assert.match(renderTerminal('> اقتباس\n>\n> - عنصر'), /│ • /);
+  assert.match(renderTerminal('[رابط](http://x.com)'), /\(http:\/\/x\.com\)/);
+  assert.match(renderTerminal('1. a\n2. b'), /^1\. /);
+  assert.match(renderTerminal('0. a\n1. b'), /^0\. /m);
+});
+
+test('terminal output removes control characters and bidi controls from the input', () => {
+  const out = renderTerminal('hello \x1b[31mred\x1b[0m \x1b]0;pwned\x07 \u202E x \u2069 y');
+  assert.ok(!/[\x00-\x08\x0B-\x1F\x7F]/.test(out), JSON.stringify(out));
+  // Exactly one isolate pair per line.
+  assert.equal(out.split('\u2066').length + out.split('\u2067').length - 2, 1);
+  assert.equal(out.split('\u2069').length - 1, 1);
+});
