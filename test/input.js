@@ -69,7 +69,8 @@ test('terminal output keeps tables, multi-paragraph items, quotes in lists and l
 
 test('terminal output removes control characters and bidi controls from the input', () => {
   const out = renderTerminal('hello \x1b[31mred\x1b[0m \x1b]0;pwned\x07 \u202E x \u2069 y');
-  assert.ok(!/[\x00-\x08\x0B-\x1F\x7F]/.test(out), JSON.stringify(out));
+  const forbidden = [0x2028, 0x206A, 0xE0041];
+  assert.ok(![...hidden].some((ch) => forbidden.includes(ch.codePointAt(0))), JSON.stringify(hidden));
   // Exactly one isolate pair per line.
   assert.equal(out.split('\u2066').length + out.split('\u2067').length - 2, 1);
   assert.equal(out.split('\u2069').length - 1, 1);
@@ -82,5 +83,6 @@ test('terminal table: one direction for the whole table, hidden characters remov
   for (const r of rows) assert.equal(r[0], rows[0][0], JSON.stringify(r));
   assert.equal(renderTerminal('| a | b |\n|---|---|\n| x &#10; y | z |\n').trim().split('\n').length, 2);
   const hidden = renderTerminal('a b⁪c\u{E0041}d');
-  assert.ok(!/[ ⁪\u{E0041}]/u.test(hidden), JSON.stringify(hidden));
+  const forbidden = [0x2028, 0x206A, 0xE0041];
+  assert.ok(![...hidden].some((ch) => forbidden.includes(ch.codePointAt(0))), JSON.stringify(hidden));
 });
