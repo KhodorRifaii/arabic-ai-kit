@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { firstStrong, majorityStrong, detector } from './bidi.js';
+import { readOptions } from './options.js';
 
 // Elements that get dir="auto": the browser picks the direction from the first strong
 // character of each one. If the element has no strong character of its own, it takes the
@@ -20,7 +21,7 @@ const esc = (s) => escapeHtml(s);
 // Direction from the block's own text (not from nested blocks): 'rtl', 'ltr' or 'none'.
 // For a list item, nested lists are skipped, so an item only counts its own text.
 // Code is skipped because it is always ltr and does not decide the direction.
-function ownDir(tokens, start, detect) {
+function ownDir(tokens, start, detect, altText = false) {
   const open = tokens[start];
   const closeType = open.type.replace('_open', '_close');
   const texts = [];
@@ -33,7 +34,7 @@ function ownDir(tokens, start, detect) {
       continue;
     }
     if (t.type !== 'inline') continue;
-    for (const c of t.children) if (c.type === 'text') texts.push(c.content);
+    for (const c of t.children) if (c.type === 'text' || (altText && c.type === 'image')) texts.push(c.content);
   }
   // First-strong looks at the text in order and stops at the first strong letter. Majority
   // counts letters over the whole block.
@@ -45,7 +46,7 @@ function ownDir(tokens, start, detect) {
   return 'none';
 }
 
-function bidiPlugin(md, base = 'auto', detect = firstStrong) {
+function bidiPlugin(md, base = 'auto', detect = firstStrong, altText = false, lineDirs = false) {
   md.core.ruler.push('bidi_dir', (state) => {
     const tokens = state.tokens;
     // Direction of each open container, innermost last. A block with no strong text of its
@@ -58,15 +59,29 @@ function bidiPlugin(md, base = 'auto', detect = firstStrong) {
 
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
+      if (lineDirs && t.type === 'inline' && t.children.some((c) => c.type === 'softbreak' || c.type === 'hardbreak')) {
+        // breaks: true -> each line is its own block-level span with its own direction
+        const Tok = t.children[0].constructor;
+        const out = []; let seg = [];
+        const flush = () => {
+          const d = detect(seg.filter((c) => c.type === 'text').map((c) => c.content).join(' '));
+          const open = new Tok('html_inline', '', 0); open.content = `<span dir="${d === 'none' ? inherited() : d}" style="display:block">`;
+          const close = new Tok('html_inline', '', 0); close.content = '</span>';
+          out.push(open, ...seg, close); seg = [];
+        };
+        for (const c of t.children) { if (c.type === 'softbreak' || c.type === 'hardbreak') flush(); else seg.push(c); }
+        flush();
+        t.children = out;
+      }
       if (CONTAINERS.has(t.type)) {
-        const own = ownDir(tokens, i, detect);
+        const own = ownDir(tokens, i, detect, altText);
         const d = own !== 'none' ? own : inherited();
         t.attrSet('dir', d);
         stack.push(d);
       } else if (t.nesting === -1 && CONTAINERS.has(t.type.replace('_close', '_open'))) {
         stack.pop();
       } else if (AUTO.has(t.type)) {
-        const own = ownDir(tokens, i, detect);
+        const own = ownDir(tokens, i, detect, altText);
         // Majority mode sets the direction explicitly; first-strong leaves it to the browser (auto).
         if (own === 'none') t.attrSet('dir', inherited());
         else t.attrSet('dir', detect === majorityStrong ? own : 'auto');
@@ -92,7 +107,7 @@ const renderers = new Map();
 function rendererFor(images, base, detectName, breaks) {
   const key = `${images ? 1 : 0}:${base}:${detectName}:${breaks ? 1 : 0}`;
   if (!renderers.has(key)) {
-    const md = new MarkdownIt({ breaks }).use((m) => bidiPlugin(m, base, detector(detectName)));
+    const md = new MarkdownIt({ breaks }).use((m) => bidiPlugin(m, base, detector(detectName), !images, breaks));
     // With images off, the image syntax is still parsed and only the output changes: the alt
     // text is shown as plain text. (Disabling the image rule would leave a stray "!" and a live link.)
     if (!images) md.renderer.rules.image = (tokens, i) => esc(tokens[i].content);
@@ -110,8 +125,7 @@ function rendererFor(images, base, detectName, breaks) {
  *   dir: direction for top-level blocks that have no strong letter of their own (default 'auto').
  */
 export function render(markdown, options) {
-  if (options != null && typeof options !== 'object') throw new TypeError('render(markdown, options): options must be an object');
-  const { images = true, dir = 'auto', detect = 'first', breaks = false } = options ?? {};
+  const { images = true, dir = 'auto', detect = 'first', breaks = false } = readOptions(options, 'render', ['images', 'dir', 'detect', 'breaks']);
   if (typeof images !== 'boolean') throw new TypeError('render(markdown, { images }): images must be a boolean');
   if (!['auto', 'rtl', 'ltr'].includes(dir)) throw new TypeError("render(markdown, { dir }): dir must be 'auto', 'rtl' or 'ltr'");
   if (!['first', 'majority'].includes(detect)) throw new TypeError("render(markdown, { detect }): detect must be 'first' or 'majority'");

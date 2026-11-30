@@ -33,20 +33,27 @@ export function firstStrong(text) {
  * firstStrong. Opt-in alternative to the first-strong rule (option detect: 'majority').
  */
 export function majorityStrong(text) {
+  // Count WORDS, not letters: a long Latin token (URL, e-mail, identifier, English gloss in
+  // parentheses) must not outvote the Arabic words around it. Each whitespace-separated token with
+  // a strong letter counts once, by its first strong letter. A tie falls back to first-strong.
   let rtl = 0;
   let ltr = 0;
+  // Isolated text does not count (as in firstStrong): drop it in one linear pass.
+  const kept = [];
   let depth = 0;
   for (const ch of text) {
     const c = ch.codePointAt(0);
-    if (c >= 0x2066 && c <= 0x2068) { depth++; continue; }
+    if (c >= 0x2066 && c <= 0x2068) { if (depth++ === 0) kept.push(' '); continue; }
     if (c === 0x2069) { if (depth > 0) depth--; continue; }
-    if (depth > 0) continue;
-    if (c >= 0x202a && c <= 0x202e) continue;
-    if (RTL_NON_LETTERS.test(ch)) { rtl++; continue; }
-    if (!/\p{L}/u.test(ch)) continue;
-    if (RTL_LETTERS.test(ch)) rtl++; else ltr++;
+    if (depth === 0) kept.push(ch);
+  }
+  const t = kept.join('');
+  for (const tok of t.split(/\s+/)) {
+    const d = firstStrong(tok);
+    if (d === 'rtl') rtl++; else if (d === 'ltr') ltr++;
   }
   if (rtl === 0 && ltr === 0) return 'none';
+  // A tie has no majority: the block inherits its container's direction, like neutral text.
   return rtl > ltr ? 'rtl' : ltr > rtl ? 'ltr' : 'none';
 }
 
