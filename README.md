@@ -97,7 +97,7 @@ The first character with a strong direction decides the block. Arabic, Hebrew, P
 | [markdown-it-bidi](https://github.com/ahangarha/markdown-it-bidi) | markdown-it plugin for bidi output | You already use markdown-it and want a plugin rather than a standalone renderer. |
 | [rtl-md](https://github.com/mamal72/rtl-md) | Markdown to HTML with per-element direction | You want a ready-made converter for RTL languages. |
 
-`arabic-ai-kit` adds a terminal renderer, a browser-checked test suite (367 blocks), options for untrusted output, and a published set of fixtures you can reuse for any renderer.
+`arabic-ai-kit` adds a terminal renderer, a browser-checked test suite (367 blocks), options for untrusted output, and 108 fixtures in the repository that you can reuse for any renderer.
 
 ## Tests
 
@@ -112,7 +112,7 @@ npm run test:browser  # real Chromium: every fixture block's direction (needs Pl
 - `npm run test:big` builds large documents in memory from fixed seeds and prints render time.
 - `npm run test:browser` renders every fixture block in Chromium and compares the computed direction. It runs in CI on every push.
 
-The fixtures are plain JSON, described in [`fixtures/README.md`](fixtures/README.md). You can reuse them to test any other renderer's bidi handling.
+The fixtures are plain JSON, described in [`fixtures/README.md`](fixtures/README.md). They are in the repository (not in the npm package), so you can reuse them to test any other renderer's bidi handling.
 
 ## Limits
 
