@@ -70,6 +70,15 @@ Raw HTML in the input is escaped, and there is no sanitiser; links with `javascr
 
 Put the result inside any page or component that renders HTML. The output is plain HTML; no CSS is needed for the direction to work.
 
+## Terminal output
+
+`renderTerminal(markdown)` returns plain text for a terminal: one line per block, bullets or numbers for lists, a bar for quotes, indented code, and no Markdown syntax. Each line's text is wrapped in a Unicode isolate (RLI for right-to-left, LRI for left-to-right), so terminals that run the bidi algorithm show it in the right direction. Terminals without bidi support show the text as it is.
+
+```js
+import { renderTerminal } from 'arabic-ai-kit';
+process.stdout.write(renderTerminal('- عنصر أول\n- item two\n'));
+```
+
 ## Tests
 
 ```bash
@@ -99,7 +108,7 @@ SKILL.md          the same guidance written for an AI assistant to load
 
 ## Limits
 
-- No terminal output yet. Terminals handle bidi differently, so that is a separate adapter.
+- Terminal output depends on the terminal's bidi support. Terminals without it show the isolated text in logical order.
 - Direction follows the first-strong rule only. It is not the full Unicode bidi algorithm, so unusual mixes (an RTL run inside an LTR block, for example) are left to the browser.
 - Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Raw HTML in the input is escaped, not rendered.
 

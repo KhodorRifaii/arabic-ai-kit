@@ -113,3 +113,4 @@ export function render(markdown, options) {
   if (typeof markdown !== 'string') throw new TypeError('render(markdown): expected a string');
   return rendererFor(images, dir).render(markdown);
 }
+export { renderTerminal } from './terminal.js';
