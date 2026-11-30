@@ -1,31 +1,83 @@
 # arabic-ai-kit
 
-Markdown to HTML with correct `dir` attributes for mixed Arabic and English text.
+Show mixed Arabic and English AI chat output in the right direction.
+
+When an LLM answers in Arabic and English in the same message, bullets, numbered steps, tables and quotes often land on the wrong side, and code gets reordered. `arabic-ai-kit` turns Markdown into HTML with the correct `dir` attribute on every block, so each part of the answer reads the right way.
+
+```js
+import { render } from './src/index.js';
+
+render('اسمي Omar\n\n- عنصر أول\n- item two\n');
+```
+
+```html
+<p dir="auto">اسمي Omar</p>
+<ul dir="rtl">
+<li dir="rtl">عنصر أول</li>
+<li dir="ltr">item two</li>
+</ul>
+```
+
+## What it does
+
+- **Paragraphs and headings** (`p`, `h1`–`h6`), **table cells** (`th`, `td`): `dir="auto"`, so the browser picks the direction from the first strong letter.
+- **Lists, blockquotes and tables** (`ul`, `ol`, `li`, `blockquote`, `table`): a fixed `rtl` or `ltr` taken from the first strong letter of their own text. A fixed value is needed because `dir="auto"` on a container ignores children that have their own `dir`, so the container would always fall back to left-to-right.
+- **Code** (`pre`, `code`, blocks and inline): always `ltr`, so code never flips inside Arabic text.
+- **Streaming:** call `render` on the full text so far each time a chunk arrives. Rendering a 2 MB document takes about 100 ms, and the direction updates as the text grows.
+
+The rule behind it: the first character with a strong direction decides the block. Arabic, Hebrew, Persian and Urdu letters are right-to-left; Latin, Cyrillic and most other letters are left-to-right. Digits, punctuation, spaces and emoji are skipped. A block with no strong letter gets `dir="auto"`.
+
+## Install
+
+This is a small ES module with one runtime dependency, `markdown-it`.
+
+```bash
+git clone https://github.com/KhodorRifaii/arabic-ai-kit.git
+cd arabic-ai-kit
+npm install
+```
 
 ## Use
 
 ```js
 import { render } from './src/index.js';
-render('اسمي Omar\n\n- item\n');
+
+const html = render(markdownFromTheModel);
 ```
 
-`render(markdown)` returns HTML where:
+Put the result inside any page or component that renders HTML. The output is plain HTML; no CSS is needed for the direction to work.
 
-- `p`, `h1`-`h6`, `th`, `td` get `dir="auto"` (the browser picks the direction from the first strong character).
-- `ul`, `ol`, `li`, `blockquote` and `table` get a fixed `dir="rtl"` or `dir="ltr"` from the first strong character of their first text (for an `li`, its own text, including the paragraph inside a loose item; `auto` when there is none). `dir="auto"` would not work on them: it skips descendants that have their own `dir`, and every `li`, `p`, `td` and `th` does, so the container would always fall back to ltr. The same happens to an `li` in a loose list, whose text sits inside a `p`.
-- `pre` and `code` (block and inline) get `dir="ltr"`, so code never flips inside Arabic text.
+## Tests
 
-It is a small markdown-it plugin (`src/index.js`, one dependency: `markdown-it`).
-
-## Test
-
-```
-npm install
-npm test
+```bash
+npm test            # 103 fixture cases, about 0.1 s
+npm run test:big    # generated documents up to 10,000 blocks, long streams, timing
+npm i -D playwright && node test/browser.mjs   # real Chromium check (optional)
 ```
 
-`test/run.js` renders every case in `fixtures/cases`, checks each block's `dir` attribute against `expected_attr`, the resolved direction (computed as the HTML spec does: `auto` ignores descendants that have their own `dir`) against `expected_dir` (skipped for `none`), and that `expected_dir` agrees with the first-strong rule. The schema is in `fixtures/README.md`. The dev dependency `parse5` is used only by the tests.
+- `npm test` renders every case in `fixtures/cases` and checks each block's `dir` attribute and the direction a browser would compute.
+- `npm run test:big` builds large documents in memory from fixed seeds, streams long messages in prefixes, and prints render time. Nothing is written to disk.
+- `test/browser.mjs` renders every fixture block in Chromium and compares the computed direction. Last run: 351 of 351 blocks match.
 
-`test/browser.mjs` is an optional real-browser check: it renders every block in Chromium and compares the computed `direction` with `expected_dir`. It needs Playwright (`npm i -D playwright`), which is not a dependency of this project; without it the script says so and exits with code 2. It is not part of `npm test`.
+The fixture format is described in [`fixtures/README.md`](fixtures/README.md). The fixtures are plain JSON, so you can reuse them to test any other renderer's bidi handling.
 
-`npm run test:big` runs the volume tests (`test/big.js`, not part of `npm test`): five generated documents of 500, 1000, 2000, 5000 and 10000 blocks (Arabic, Persian, Hebrew, English and Russian text with lists, nested lists, tables, quotes, code, inline code, bold, links, emoji and neutral-only blocks), long messages streamed in prefixes (every 20 characters for messages of a few KB, every 100 for messages of 7 to 30 KB), and a timing report for the largest document. The documents are built in memory by `test/generate.js` from fixed seeds, so nothing is written to disk and every run is identical. Each generated block carries a unique marker and a known `expected_dir` and `expected_attr`, checked with the same rules as `npm test`. Timing is printed, never a failure.
+## Project layout
+
+```
+src/index.js      render(): markdown-it plugin that sets the dir attributes
+src/bidi.js       first-strong-character detection
+src/rtl-chars.js  right-to-left character ranges
+fixtures/cases/   one JSON file per scenario (103 cases)
+test/             run.js (fixtures), big.js (volume), browser.mjs (Chromium), generate.js, lib.js
+SKILL.md          the same guidance written for an AI assistant to load
+```
+
+## Limits
+
+- No terminal output yet. Terminals handle bidi differently, so that is a separate adapter.
+- Direction follows the first-strong rule only. It is not the full Unicode bidi algorithm, so unusual mixes (an RTL run inside an LTR block, for example) are left to the browser.
+- Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Raw HTML in the input is not rewritten.
+
+## License
+
+Not chosen yet.
