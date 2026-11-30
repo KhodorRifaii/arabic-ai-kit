@@ -1,6 +1,6 @@
 {
   "name": "arabic-ai-kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Render Markdown from AI chat answers with the right dir attribute for mixed Arabic and English text.",
   "keywords": [
     "arabic",
@@ -27,13 +27,17 @@
   "type": "module",
   "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
   },
   "files": [
     "src",
     "README.md",
     "SKILL.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "engines": {
@@ -50,5 +54,6 @@
   "devDependencies": {
     "parse5": "^8.1.1",
     "playwright": "^1.65.1"
-  }
+  },
+  "types": "src/index.d.ts"
 }
