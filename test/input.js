@@ -99,6 +99,9 @@ test('breaks: a single newline starts a new line in terminal output', () => {
   const pasted = '• الحليب\n• Bread\n• ٣ بيضات';
   assert.equal(renderTerminal(pasted, { breaks: true }).trim().split('\n').length, 3);
   assert.equal(renderTerminal(pasted).trim().split('\n').length, 1);
-  assert.match(render('a\nb', { breaks: true }), /<br>/);
+  assert.match(render('a\nb', { breaks: true }), /<span dir="ltr" style="display:block">a<\/span>/);
+  assert.throws(() => render('x', ['x']), TypeError);
+  assert.throws(() => render('x', { detects: 'majority' }), TypeError);
+  assert.throws(() => renderTerminal('x', { break: true }), TypeError);
   assert.throws(() => renderTerminal('x', { breaks: 'yes' }), TypeError);
 });

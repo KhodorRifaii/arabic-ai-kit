@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { firstStrong, detector } from './bidi.js';
+import { readOptions } from './options.js';
 
 // Terminal output: plain text, one line per block of content, with each line's text wrapped in a
 // Unicode isolate (RLI for right-to-left, LRI for left-to-right) so terminals that run the bidi
@@ -24,18 +25,18 @@ const REMOVED = [
   [0x202a, 0x202e], [0x2066, 0x2069], [0x2028, 0x2029], [0x206a, 0x206f], [0xe0000, 0xe007f],
 ];
 
-function clean(text) {
+function clean(text, keepIsolates = false) {
   let out = '';
   for (const ch of text) {
     const c = ch.codePointAt(0);
     if (c === 0x09) out += '    ';
-    else if (!REMOVED.some(([lo, hi]) => c >= lo && c <= hi)) out += ch;
+    else if ((keepIsolates && c >= 0x2066 && c <= 0x2069) || !REMOVED.some(([lo, hi]) => c >= lo && c <= hi)) out += ch;
   }
   return out;
 }
 
-function isolate(line, detect = firstStrong) {
-  const dir = detect(line);
+function isolate(line, detect = firstStrong, basis = line) {
+  const dir = detect(basis);
   if (dir === 'rtl') return `${RLI}${line}${PDI}`;
   if (dir === 'ltr') return `${LRI}${line}${PDI}`;
   return line; // no strong letter: leave it to the terminal
@@ -46,18 +47,20 @@ function inlineText(token) {
   if (!token || token.type !== 'inline') return '';
   // Pieces go into an array and are joined once: slicing a growing string is quadratic.
   const parts = [];
+  const dparts = []; // same pieces, with code and link addresses blanked: only these decide direction
   const links = [];
   for (const c of token.children) {
     if (c.type === 'link_open') links.push({ href: c.attrGet('href') ?? '', start: parts.length });
     else if (c.type === 'link_close') {
       const link = links.pop();
       const text = parts.slice(link.start).join('');
-      if (link.href && link.href !== text) parts.push(` (${clean(link.href)})`);
-    } else if (c.type === 'code_inline') parts.push(clean(c.content));
-    else if (c.type === 'softbreak') parts.push(' ');
-    else if (c.type === 'hardbreak') parts.push('\n');
-    else if (c.content) parts.push(clean(c.content));
+      if (link.href && link.href !== text) { parts.push(` (${clean(link.href)})`); dparts.push(' '); }
+    } else if (c.type === 'code_inline') { parts.push(clean(c.content)); dparts.push(' '); }
+    else if (c.type === 'softbreak') { parts.push(' '); dparts.push(' '); }
+    else if (c.type === 'hardbreak') { parts.push('\n'); dparts.push('\n'); }
+    else if (c.content) { parts.push(clean(c.content)); dparts.push(clean(c.content, true)); }
   }
+  inlineText.dir = dparts.join('').trim();
   return parts.join('').trim();
 }
 
@@ -80,7 +83,9 @@ function renderRange(tokens, start, end, detect = firstStrong) {
   while (i < end) {
     const t = tokens[i];
     if (t.type === 'heading_open' || t.type === 'paragraph_open') {
-      for (const line of inlineText(tokens[i + 1]).split('\n')) if (line) out.push(isolate(line, detect));
+      const shown = inlineText(tokens[i + 1]).split('\n');
+      const basis = inlineText.dir.split('\n');
+      shown.forEach((line, k) => { if (line) out.push(isolate(line, detect, basis[k] ?? line)); });
       i += 3;
     } else if (t.type === 'bullet_list_open' || t.type === 'ordered_list_open') {
       const close = findClose(tokens, i);
@@ -152,8 +157,7 @@ function renderList(tokens, start, end, detect = firstStrong) {
  *   paragraph starts a new line (for pasted chat or WhatsApp text).
  */
 export function renderTerminal(markdown, options) {
-  if (options != null && typeof options !== 'object') throw new TypeError('renderTerminal(markdown, options): options must be an object');
-  const { detect = 'first', breaks = false } = options ?? {};
+  const { detect = 'first', breaks = false } = readOptions(options, 'renderTerminal', ['detect', 'breaks']);
   if (!['first', 'majority'].includes(detect)) throw new TypeError("renderTerminal(markdown, { detect }): detect must be 'first' or 'majority'");
   if (typeof breaks !== 'boolean') throw new TypeError('renderTerminal(markdown, { breaks }): breaks must be a boolean');
   if (markdown == null) return '';
