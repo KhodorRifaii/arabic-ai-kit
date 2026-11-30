@@ -86,3 +86,19 @@ test('terminal table: one direction for the whole table, hidden characters remov
   const forbidden = [0x2028, 0x206A, 0xE0041];
   assert.ok(![...hidden].some((ch) => forbidden.includes(ch.codePointAt(0))), JSON.stringify(hidden));
 });
+
+test('detect: majority gives the Arabic direction to an Arabic sentence that starts with an English word', () => {
+  const text = 'Zoom الاجتماع اليوم الساعة 5 العصر';
+  assert.equal(render(text), '<p dir="auto">' + text + '</p>\n');
+  assert.equal(render(text, { detect: 'majority' }), '<p dir="rtl">' + text + '</p>\n');
+  assert.match(render('- Zoom الاجتماع اليوم الساعة 5', { detect: 'majority' }), /<li dir="rtl">/);
+  assert.throws(() => render('x', { detect: 'most' }), TypeError);
+});
+
+test('breaks: a single newline starts a new line in terminal output', () => {
+  const pasted = '• الحليب\n• Bread\n• ٣ بيضات';
+  assert.equal(renderTerminal(pasted, { breaks: true }).trim().split('\n').length, 3);
+  assert.equal(renderTerminal(pasted).trim().split('\n').length, 1);
+  assert.match(render('a\nb', { breaks: true }), /<br>/);
+  assert.throws(() => renderTerminal('x', { breaks: 'yes' }), TypeError);
+});

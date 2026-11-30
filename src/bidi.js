@@ -26,3 +26,31 @@ export function firstStrong(text) {
   }
   return 'none';
 }
+
+/**
+ * Direction by majority of letters: 'rtl' if most strong letters are right-to-left, 'ltr' if
+ * most are left-to-right, 'none' if there are no letters. Isolated text is skipped, as in
+ * firstStrong. Opt-in alternative to the first-strong rule (option detect: 'majority').
+ */
+export function majorityStrong(text) {
+  let rtl = 0;
+  let ltr = 0;
+  let depth = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    if (c >= 0x2066 && c <= 0x2068) { depth++; continue; }
+    if (c === 0x2069) { if (depth > 0) depth--; continue; }
+    if (depth > 0) continue;
+    if (c >= 0x202a && c <= 0x202e) continue;
+    if (RTL_NON_LETTERS.test(ch)) { rtl++; continue; }
+    if (!/\p{L}/u.test(ch)) continue;
+    if (RTL_LETTERS.test(ch)) rtl++; else ltr++;
+  }
+  if (rtl === 0 && ltr === 0) return 'none';
+  return rtl > ltr ? 'rtl' : ltr > rtl ? 'ltr' : 'none';
+}
+
+/** Detector for an option value: 'first' (default) or 'majority'. */
+export function detector(name) {
+  return name === 'majority' ? majorityStrong : firstStrong;
+}

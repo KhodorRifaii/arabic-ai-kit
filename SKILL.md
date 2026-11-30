@@ -55,6 +55,8 @@ Options:
 
 - `dir`: `'auto'` (default), `'rtl'` or `'ltr'`. Direction for top-level blocks with no strong letter (for example a lone number). Use `'rtl'` when the whole chat UI is right-to-left.
 - `images`: `false` shows image alt text instead of `<img>`. Use it for untrusted model output.
+- `detect`: `'first'` (default, first strong letter) or `'majority'` (majority of letters; use it when an Arabic sentence starts with an English word).
+- `breaks`: `true` makes a single newline a line break (for pasted chat text).
 
 `render(null)` and `render(undefined)` return `''`. Other non-strings throw a `TypeError`. Raw HTML is escaped; there is no sanitiser.
 
