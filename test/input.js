@@ -70,7 +70,7 @@ test('terminal output keeps tables, multi-paragraph items, quotes in lists and l
 test('terminal output removes control characters and bidi controls from the input', () => {
   const out = renderTerminal('hello \x1b[31mred\x1b[0m \x1b]0;pwned\x07 \u202E x \u2069 y');
   const forbidden = [0x2028, 0x206A, 0xE0041];
-  assert.ok(![...hidden].some((ch) => forbidden.includes(ch.codePointAt(0))), JSON.stringify(hidden));
+  assert.ok(![...out].some((ch) => { const c = ch.codePointAt(0); return (c < 32 && c !== 10) || (c >= 127 && c < 160); }), JSON.stringify(out));
   // Exactly one isolate pair per line.
   assert.equal(out.split('\u2066').length + out.split('\u2067').length - 2, 1);
   assert.equal(out.split('\u2069').length - 1, 1);
