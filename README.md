@@ -53,12 +53,16 @@ render(markdown, { dir: 'rtl', images: false });
 |---|---|---|---|
 | `dir` | `'auto'`, `'rtl'`, `'ltr'` | `'auto'` | Direction for top-level blocks that have no strong letter (for example a lone number). Use `'rtl'` when the whole chat UI is right-to-left. |
 | `images` | `true`, `false` | `true` | `false` shows image alt text instead of `<img>`. Use it for untrusted model output: an image URL makes the browser send a request, which a prompt-injected answer could use to leak data. |
+| `detect` | `'first'`, `'majority'` | `'first'` | How the direction of a block is chosen. `'first'` uses the first strong letter. `'majority'` uses the majority of letters, so an Arabic sentence that starts with an English word (for example `Zoom الاجتماع اليوم`) gets the Arabic direction. |
+| `breaks` | `true`, `false` | `false` | In terminal output, a single newline starts a new line (useful for pasted WhatsApp text). Also makes `render` output `<br>` for single newlines. |
 
 Other behaviour:
 
 - `render(null)` and `render(undefined)` return `''`.
 - Any other non-string input throws a `TypeError`, and so do invalid option values.
 - Raw HTML in the input is escaped. There is no sanitiser, so do not enable raw HTML output in your own renderer without one.
+
+`renderTerminal` accepts `{ detect, breaks }`, and `render` accepts `{ detect, breaks }` as well as the options above. Each option has a default that keeps the behaviour shown above.
 
 ## Terminal output
 
@@ -116,6 +120,8 @@ The fixtures are plain JSON, described in [`fixtures/README.md`](fixtures/README
 
 ## Limits
 
+- Nesting deeper than about 100 levels (quotes or list items) is cut off by markdown-it's default limit. Text beyond it is dropped.
+- Streaming re-renders the whole text on every update: about 60 ms per megabyte. Typical answers under 100 KB are fine; for very long documents, render in chunks or throttle the updates.
 - Direction follows the first-strong rule, not the full Unicode bidi algorithm. Unusual mixes are left to the browser.
 - Terminal output depends on the terminal's bidi support.
 - Markdown is whatever `markdown-it` supports by default (CommonMark plus tables).

@@ -1,5 +1,5 @@
 import MarkdownIt from 'markdown-it';
-import { firstStrong } from './bidi.js';
+import { firstStrong, detector } from './bidi.js';
 
 // Terminal output: plain text, one line per block of content, with each line's text wrapped in a
 // Unicode isolate (RLI for right-to-left, LRI for left-to-right) so terminals that run the bidi
@@ -13,7 +13,7 @@ const RLI = '⁧';
 const LRI = '⁦';
 const PDI = '⁩';
 
-const md = new MarkdownIt();
+const parsers = { plain: new MarkdownIt(), breaks: new MarkdownIt({ breaks: true }) };
 
 // Characters removed from the input, as code point ranges (written as numbers so the source stays
 // plain ASCII): C0 and C1 controls except tab (turned into spaces); bidi embeddings, overrides and
@@ -34,8 +34,8 @@ function clean(text) {
   return out;
 }
 
-function isolate(line) {
-  const dir = firstStrong(line);
+function isolate(line, detect = firstStrong) {
+  const dir = detect(line);
   if (dir === 'rtl') return `${RLI}${line}${PDI}`;
   if (dir === 'ltr') return `${LRI}${line}${PDI}`;
   return line; // no strong letter: leave it to the terminal
@@ -74,21 +74,21 @@ function findClose(tokens, i) {
 
 // Render tokens[start..end) into an array of content lines. The caller adds quote bars and list
 // indents, so nested blocks compose.
-function renderRange(tokens, start, end) {
+function renderRange(tokens, start, end, detect = firstStrong) {
   const out = [];
   let i = start;
   while (i < end) {
     const t = tokens[i];
     if (t.type === 'heading_open' || t.type === 'paragraph_open') {
-      for (const line of inlineText(tokens[i + 1]).split('\n')) if (line) out.push(isolate(line));
+      for (const line of inlineText(tokens[i + 1]).split('\n')) if (line) out.push(isolate(line, detect));
       i += 3;
     } else if (t.type === 'bullet_list_open' || t.type === 'ordered_list_open') {
       const close = findClose(tokens, i);
-      for (const line of renderList(tokens, i, close)) out.push(line);
+      for (const line of renderList(tokens, i, close, detect)) out.push(line);
       i = close + 1;
     } else if (t.type === 'blockquote_open') {
       const close = findClose(tokens, i);
-      for (const line of renderRange(tokens, i + 1, close)) out.push(line ? `│ ${line}` : '│');
+      for (const line of renderRange(tokens, i + 1, close, detect)) out.push(line ? `│ ${line}` : '│');
       i = close + 1;
     } else if (t.type === 'table_open') {
       const close = findClose(tokens, i);
@@ -103,7 +103,7 @@ function renderRange(tokens, start, end) {
         }
         rows.push(cells.join(' │ '));
       }
-      const tableDir = firstStrong(rows.join(' '));
+      const tableDir = detect(rows.join(' '));
       for (const row of rows) {
         if (!row) continue;
         out.push(tableDir === 'rtl' ? `${RLI}${row}${PDI}` : tableDir === 'ltr' ? `${LRI}${row}${PDI}` : row);
@@ -122,7 +122,7 @@ function renderRange(tokens, start, end) {
   return out;
 }
 
-function renderList(tokens, start, end) {
+function renderList(tokens, start, end, detect = firstStrong) {
   const ordered = tokens[start].type === 'ordered_list_open';
   // markdown-it sets a start attribute only when it is not 1, so a missing attribute means 1.
   const raw = tokens[start].attrGet('start');
@@ -134,7 +134,7 @@ function renderList(tokens, start, end) {
     if (tokens[i].type !== 'list_item_open') { i++; continue; }
     const close = findClose(tokens, i);
     const marker = ordered ? `${n++}. ` : '• ';
-    const body = renderRange(tokens, i + 1, close);
+    const body = renderRange(tokens, i + 1, close, detect);
     const pad = ' '.repeat(marker.length);
     if (body.length === 0) out.push(marker.trimEnd());
     body.forEach((line, k) => out.push(k === 0 ? marker + line : (line ? pad + line : '')));
@@ -145,13 +145,22 @@ function renderList(tokens, start, end) {
 
 /**
  * Render Markdown as plain terminal text: one line per block of content, lists with bullets or
- * numbers, quotes with a bar, code indented, tables as rows with cells joined by " │ ".
+ * numbers, quotes with a bar, code indented, tables as rows with cells joined by " | ".
  * @param {string|null|undefined} markdown  null or undefined renders as ''.
+ * @param {{detect?: 'first'|'majority', breaks?: boolean}} [options]
+ *   detect: how the direction of a line is chosen (see render). breaks: a single newline inside a
+ *   paragraph starts a new line (for pasted chat or WhatsApp text).
  */
-export function renderTerminal(markdown) {
+export function renderTerminal(markdown, options) {
+  if (options != null && typeof options !== 'object') throw new TypeError('renderTerminal(markdown, options): options must be an object');
+  const { detect = 'first', breaks = false } = options ?? {};
+  if (!['first', 'majority'].includes(detect)) throw new TypeError("renderTerminal(markdown, { detect }): detect must be 'first' or 'majority'");
+  if (typeof breaks !== 'boolean') throw new TypeError('renderTerminal(markdown, { breaks }): breaks must be a boolean');
   if (markdown == null) return '';
   if (typeof markdown !== 'string') throw new TypeError('renderTerminal(markdown): expected a string');
-  const tokens = md.parse(markdown, {});
-  const lines = renderRange(tokens, 0, tokens.length);
+  const tokens = (breaks ? parsers.breaks : parsers.plain).parse(markdown, {});
+  // With breaks, a single newline inside a paragraph is a line break, not a space.
+  if (breaks) for (const t of tokens) if (t.type === 'inline') for (const c of t.children) if (c.type === 'softbreak') c.type = 'hardbreak';
+  const lines = renderRange(tokens, 0, tokens.length, detector(detect));
   return lines.length ? lines.join('\n') + '\n' : '';
 }
