@@ -145,7 +145,7 @@ Open problems are tracked in [Issues](https://github.com/KhodorRifaii/arabic-ai-
 
 ## 🤝 Contributing
 
-Bug reports and fixtures are the most useful contributions. A fixture is one JSON file in `fixtures/cases` with the Markdown and the expected direction of each block. Run `npm test` before opening a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
