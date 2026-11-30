@@ -44,20 +44,21 @@ function isolate(line) {
 // Text of an inline token. Links show their address after the text when they differ.
 function inlineText(token) {
   if (!token || token.type !== 'inline') return '';
-  let out = '';
+  // Pieces go into an array and are joined once: slicing a growing string is quadratic.
+  const parts = [];
   const links = [];
   for (const c of token.children) {
-    if (c.type === 'link_open') links.push({ href: c.attrGet('href') ?? '', start: out.length });
+    if (c.type === 'link_open') links.push({ href: c.attrGet('href') ?? '', start: parts.length });
     else if (c.type === 'link_close') {
       const link = links.pop();
-      const text = out.slice(link.start);
-      if (link.href && link.href !== text) out += ` (${clean(link.href)})`;
-    } else if (c.type === 'code_inline') out += clean(c.content);
-    else if (c.type === 'softbreak') out += ' ';
-    else if (c.type === 'hardbreak') out += '\n';
-    else if (c.content) out += clean(c.content);
+      const text = parts.slice(link.start).join('');
+      if (link.href && link.href !== text) parts.push(` (${clean(link.href)})`);
+    } else if (c.type === 'code_inline') parts.push(clean(c.content));
+    else if (c.type === 'softbreak') parts.push(' ');
+    else if (c.type === 'hardbreak') parts.push('\n');
+    else if (c.content) parts.push(clean(c.content));
   }
-  return out.trim();
+  return parts.join('').trim();
 }
 
 function findClose(tokens, i) {
@@ -83,7 +84,7 @@ function renderRange(tokens, start, end) {
       i += 3;
     } else if (t.type === 'bullet_list_open' || t.type === 'ordered_list_open') {
       const close = findClose(tokens, i);
-      out.push(...renderList(tokens, i, close));
+      for (const line of renderList(tokens, i, close)) out.push(line);
       i = close + 1;
     } else if (t.type === 'blockquote_open') {
       const close = findClose(tokens, i);
