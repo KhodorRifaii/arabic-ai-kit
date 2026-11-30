@@ -34,7 +34,13 @@ function ownDir(tokens, start, detect, altText = false) {
       continue;
     }
     if (t.type !== 'inline') continue;
-    for (const c of t.children) if (c.type === 'text' || (altText && c.type === 'image')) texts.push(c.content);
+    let auto = false;
+    for (const c of t.children) {
+      if (c.type === 'link_open') auto = c.markup === 'autolink';
+      else if (c.type === 'link_close') auto = false;
+      else if (auto && detect === majorityStrong) continue;
+      else if (c.type === 'text' || (altText && c.type === 'image')) texts.push(c.content);
+    }
   }
   // First-strong looks at the text in order and stops at the first strong letter. Majority
   // counts letters over the whole block.
@@ -75,7 +81,12 @@ function bidiPlugin(md, base = 'auto', detect = firstStrong, altText = false, li
       }
       if (CONTAINERS.has(t.type)) {
         const own = ownDir(tokens, i, detect, altText);
-        const d = own !== 'none' ? own : inherited();
+        let d = own;
+        if (d === 'none') {
+          d = inherited();
+          // top level: 'auto' on a container falls back to ltr, so use the first strong letter
+          if (d === 'auto') { const f = ownDir(tokens, i, firstStrong, altText); if (f !== 'none') d = f; }
+        }
         t.attrSet('dir', d);
         stack.push(d);
       } else if (t.nesting === -1 && CONTAINERS.has(t.type.replace('_close', '_open'))) {

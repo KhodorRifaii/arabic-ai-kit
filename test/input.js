@@ -105,3 +105,15 @@ test('breaks: a single newline starts a new line in terminal output', () => {
   assert.throws(() => renderTerminal('x', { break: true }), TypeError);
   assert.throws(() => renderTerminal('x', { breaks: 'yes' }), TypeError);
 });
+
+test('hybrid tie rule: a top-level quote, list or table whose text is a tie follows its first strong letter', () => {
+  const o = { detect: 'majority' };
+  assert.match(render('> مرحبا Hello', o), /<blockquote dir="rtl">/);
+  assert.match(render('- مرحبا Hello\n- شكرا Thanks', o), /<ul dir="rtl">/);
+  assert.match(render('- Hello مرحبا\n- Thanks شكرا', o), /<ul dir="ltr">/);
+});
+
+test('URL fix: a URL or e-mail does not outvote the Arabic words around it in majority mode', () => {
+  assert.match(render('شوف هالرابط https://example.com/ar/page وقللي رأيك', { detect: 'majority' }), /<p dir="rtl">/);
+  assert.match(render('راسلني على support@example.com أو اتصل', { detect: 'majority' }), /<p dir="rtl">/);
+});
