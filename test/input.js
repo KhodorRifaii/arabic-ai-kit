@@ -82,7 +82,7 @@ test('terminal table: one direction for the whole table, hidden characters remov
   // Every row gets the same isolate: the whole table has one direction.
   for (const r of rows) assert.equal(r[0], rows[0][0], JSON.stringify(r));
   assert.equal(renderTerminal('| a | b |\n|---|---|\n| x &#10; y | z |\n').trim().split('\n').length, 2);
-  const hidden = renderTerminal('a b⁪c\u{E0041}d');
+  const hidden = renderTerminal('a' + String.fromCodePoint(0x2028) + 'b' + String.fromCodePoint(0x206A) + 'c' + String.fromCodePoint(0xE0041) + 'd');
   const forbidden = [0x2028, 0x206A, 0xE0041];
   assert.ok(![...hidden].some((ch) => forbidden.includes(ch.codePointAt(0))), JSON.stringify(hidden));
 });
