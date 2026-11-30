@@ -38,7 +38,13 @@ The rule behind it: the first character with a strong direction decides the bloc
 
 ## Install
 
-This is a small ES module with one runtime dependency, `markdown-it`.
+This is a small ES module with one runtime dependency, `markdown-it`. It needs Node.js 20.19 or newer.
+
+```bash
+npm install arabic-ai-kit
+```
+
+To develop or run the tests:
 
 ```bash
 git clone https://github.com/KhodorRifaii/arabic-ai-kit.git
@@ -49,14 +55,14 @@ npm install
 ## Use
 
 ```js
-import { render } from './src/index.js';
+import { render } from 'arabic-ai-kit';
 
 const html = render(markdownFromTheModel);
 ```
 
 Options:
 
-- `render(markdown, { dir: 'rtl' | 'ltr' | 'auto' })` sets the direction of top-level blocks that have no strong letter of their own (for example a lone number or emoji outside a list). The default is `'auto'`. Use `'rtl'` when the whole chat UI is right-to-left.
+- `render(markdown, { dir: 'rtl' | 'ltr' | 'auto' })` sets the direction of top-level blocks with no strong letter of their own (paragraphs, headings, lists, tables, quotes). The default is `'auto'`. Use `'rtl'` when the whole chat UI is right-to-left.
 - `render(markdown, { images: false })` shows image syntax as its alt text, with no `<img>` in the output. Use it when the model's output is untrusted: an image URL makes the browser send a request, which a prompt-injected answer could use to leak data.
 - `render(null)` and `render(undefined)` return `''`. Other non-strings throw a `TypeError`.
 
@@ -75,6 +81,8 @@ npm i -D playwright && node test/browser.mjs   # real Chromium check (optional)
 - `npm test` renders every case in `fixtures/cases` and checks each block's `dir` attribute and the direction a browser would compute.
 - `npm run test:big` builds large documents in memory from fixed seeds, streams long messages in prefixes, and prints render time. Nothing is written to disk.
 - `test/browser.mjs` renders every fixture block in Chromium and compares the computed direction. Last run: 367 of 367 blocks match.
+
+The browser demo is at `docs/demo.html`. Run `python3 -m http.server` in the repo root and open `/docs/demo.html`; it needs a local server because it imports modules.
 
 The fixture format is described in [`fixtures/README.md`](fixtures/README.md). The fixtures are plain JSON, so you can reuse them to test any other renderer's bidi handling.
 
