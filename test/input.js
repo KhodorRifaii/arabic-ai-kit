@@ -74,3 +74,13 @@ test('terminal output removes control characters and bidi controls from the inpu
   assert.equal(out.split('\u2066').length + out.split('\u2067').length - 2, 1);
   assert.equal(out.split('\u2069').length - 1, 1);
 });
+
+test('terminal table: one direction for the whole table, hidden characters removed', () => {
+  const rows = renderTerminal('| Name | العمر |\n|---|---|\n| علي | 30 |\n| 7 | 8 |\n').trim().split('\n');
+  assert.equal(rows.length, 3);
+  // Every row gets the same isolate: the whole table has one direction.
+  for (const r of rows) assert.equal(r[0], rows[0][0], JSON.stringify(r));
+  assert.equal(renderTerminal('| a | b |\n|---|---|\n| x &#10; y | z |\n').trim().split('\n').length, 2);
+  const hidden = renderTerminal('a b⁪c\u{E0041}d');
+  assert.ok(!/[ ⁪\u{E0041}]/u.test(hidden), JSON.stringify(hidden));
+});
