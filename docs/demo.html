@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arabic-ai-kit demo</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 24px; color: #1d1d1f; background: #fff; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { color: #6e6e73; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  textarea { width: 100%; box-sizing: border-box; min-height: 220px; font: 15px/1.5 ui-monospace, Menlo, monospace; padding: 12px; border: 1px solid #d2d2d7; border-radius: 10px; }
+  .out { border: 1px solid #d2d2d7; border-radius: 10px; padding: 14px 18px; min-height: 220px; box-sizing: border-box; background: #fbfbfd; overflow: auto; }
+  .out table { border-collapse: collapse; } .out th, .out td { border: 1px solid #d2d2d7; padding: 6px 12px; }
+  .row { display: flex; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; font-size: 14px; }
+  label small { color: #6e6e73; font-size: 12px; display: block; }
+  .err { color: #b00020; font-size: 14px; }
+  pre { white-space: pre-wrap; font-size: 12px; color: #6e6e73; }
+</style>
+<script type="importmap">
+{ "imports": { "markdown-it": "https://cdn.jsdelivr.net/npm/markdown-it@15.0.3/+esm" } }
+</script>
+</head>
+<body>
+<main>
+  <h1>arabic-ai-kit demo</h1>
+  <p class="lead">Type or paste a chat answer that mixes Arabic and English. The right-hand side is the rendered output, with the direction each block gets.</p>
+
+  <div class="grid">
+    <div>
+      <textarea id="src" spellcheck="false">### خطوات التثبيت
+
+1. افتح الإعدادات
+2. اختر **Security**
+3. فعّل 2FA — 95% of users
+
+| الخدمة | السعر |
+|---|---|
+| Netflix | 45 |
+| كتاب | 12 |
+</textarea>
+      <div class="row">
+        <label><small>Base direction for neutral blocks</small>
+          <select id="dir"><option value="auto">auto</option><option value="rtl">rtl</option><option value="ltr">ltr</option></select>
+        </label>
+        <label><small>Images</small>
+          <select id="images"><option value="true">show</option><option value="false">alt text only</option></select>
+        </label>
+      </div>
+    </div>
+    <div>
+      <div id="out" class="out"></div>
+      <pre id="html"></pre>
+    </div>
+  </div>
+  <p class="err" id="err"></p>
+</main>
+
+<script type="module">
+  import { render } from '../src/index.js';
+
+  const src = document.getElementById('src');
+  const dir = document.getElementById('dir');
+  const images = document.getElementById('images');
+  const out = document.getElementById('out');
+  const html = document.getElementById('html');
+  const err = document.getElementById('err');
+
+  function update() {
+    try {
+      const result = render(src.value, { dir: dir.value, images: images.value === 'true' });
+      out.innerHTML = result;
+      html.textContent = result;
+      err.textContent = '';
+    } catch (e) {
+      err.textContent = String(e.message || e);
+    }
+  }
+
+  for (const el of [src, dir, images]) el.addEventListener('input', update);
+  dir.addEventListener('change', update);
+  images.addEventListener('change', update);
+  update();
+</script>
+</body>
+</html>

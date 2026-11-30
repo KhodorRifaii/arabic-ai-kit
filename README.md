@@ -1,11 +1,20 @@
 # arabic-ai-kit
 
+[![test](https://github.com/KhodorRifaii/arabic-ai-kit/actions/workflows/test.yml/badge.svg)](https://github.com/KhodorRifaii/arabic-ai-kit/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Show mixed Arabic and English AI chat output in the right direction.
+
+![The same Arabic and English answer: a plain Markdown renderer puts the list and table on the wrong side; arabic-ai-kit puts them on the right](docs/before-after.png)
+
+```bash
+npm install arabic-ai-kit
+```
 
 When an LLM answers in Arabic and English in the same message, bullets, numbered steps, tables and quotes often land on the wrong side, and code gets reordered. `arabic-ai-kit` turns Markdown into HTML with the correct `dir` attribute on every block, so each part of the answer reads the right way.
 
 ```js
-import { render } from './src/index.js';
+import { render } from 'arabic-ai-kit';
 
 render('اسمي Omar\n\n- عنصر أول\n- item two\n');
 ```
@@ -47,6 +56,7 @@ const html = render(markdownFromTheModel);
 
 Options:
 
+- `render(markdown, { dir: 'rtl' | 'ltr' | 'auto' })` sets the direction of top-level blocks that have no strong letter of their own (for example a lone number or emoji outside a list). The default is `'auto'`. Use `'rtl'` when the whole chat UI is right-to-left.
 - `render(markdown, { images: false })` shows image syntax as its alt text, with no `<img>` in the output. Use it when the model's output is untrusted: an image URL makes the browser send a request, which a prompt-injected answer could use to leak data.
 - `render(null)` and `render(undefined)` return `''`. Other non-strings throw a `TypeError`.
 
@@ -82,10 +92,9 @@ SKILL.md          the same guidance written for an AI assistant to load
 ## Limits
 
 - No terminal output yet. Terminals handle bidi differently, so that is a separate adapter.
-- A top-level block with no strong letter (a lone number or emoji outside any list or table) is left to the browser's default, which is left-to-right. There is no base-direction option yet.
 - Direction follows the first-strong rule only. It is not the full Unicode bidi algorithm, so unusual mixes (an RTL run inside an LTR block, for example) are left to the browser.
 - Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Raw HTML in the input is escaped, not rendered.
 
 ## License
 
-Not chosen yet.
+MIT. See [LICENSE](LICENSE).

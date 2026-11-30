@@ -31,3 +31,10 @@ test('a 200 KB single line renders correctly in under 1 second', () => {
   assert.ok(html.trimEnd().endsWith('end</p>'));
   assert.equal(html.match(/<p /g).length, 1);
 });
+
+test('dir option sets the direction of top-level neutral blocks', () => {
+  assert.equal(render('123', { dir: 'rtl' }), '<p dir="rtl">123</p>\n');
+  assert.equal(render('123', { dir: 'auto' }), '<p dir="auto">123</p>\n');
+  assert.equal(render('مرحبا', { dir: 'ltr' }), '<p dir="auto">مرحبا</p>\n', 'strong text keeps auto');
+  assert.throws(() => render('x', { dir: 'up' }), TypeError);
+});

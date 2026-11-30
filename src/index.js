@@ -42,7 +42,7 @@ function ownDir(tokens, start) {
   return 'none';
 }
 
-function bidiPlugin(md) {
+function bidiPlugin(md, base = 'auto') {
   md.core.ruler.push('bidi_dir', (state) => {
     const tokens = state.tokens;
     // Direction of each open container, innermost last. A block with no strong text of its
@@ -50,7 +50,7 @@ function bidiPlugin(md) {
     // an emoji or "٣٠٪" in an RTL table or list is laid out with its siblings.
     const stack = [];
     const inherited = () => {
-      return stack.length ? stack[stack.length - 1] : 'auto';
+      return stack.length ? stack[stack.length - 1] : base;
     };
 
     for (let i = 0; i < tokens.length; i++) {
@@ -82,25 +82,34 @@ function bidiPlugin(md) {
     `<code dir="ltr">${esc(tokens[i].content)}</code>`;
 }
 
-const md = new MarkdownIt().use(bidiPlugin);
-// Same renderer with images turned off: an image URL makes the browser send a request, which a
-// prompt-injected answer could use to leak data. Use it when the model's output is untrusted.
-// The image syntax is still parsed, and only the output changes: the alt text is shown as plain
-// text. (Disabling the image rule would leave a stray "!" and a live link, so it is not used.)
-const mdNoImages = new MarkdownIt().use(bidiPlugin);
-mdNoImages.renderer.rules.image = (tokens, i) => esc(tokens[i].content);
+// One renderer per option combination, built once.
+const renderers = new Map();
+function rendererFor(images, base) {
+  const key = `${images ? 1 : 0}:${base}`;
+  if (!renderers.has(key)) {
+    const md = new MarkdownIt().use((m) => bidiPlugin(m, base));
+    // With images off, the image syntax is still parsed and only the output changes: the alt
+    // text is shown as plain text. (Disabling the image rule would leave a stray "!" and a live link.)
+    if (!images) md.renderer.rules.image = (tokens, i) => esc(tokens[i].content);
+    renderers.set(key, md);
+  }
+  return renderers.get(key);
+}
 
 /**
  * Render Markdown to HTML with dir attributes on every block.
  * Raw HTML in the input is escaped (markdown-it html:false), and there is no sanitiser.
  * @param {string|null|undefined} markdown  null or undefined renders as ''.
- * @param {{images?: boolean}} [options]    images: false turns image syntax into plain text.
+ * @param {{images?: boolean, dir?: 'auto'|'rtl'|'ltr'}} [options]
+ *   images: false shows image alt text instead of <img>.
+ *   dir: direction for top-level blocks that have no strong letter of their own (default 'auto').
  */
 export function render(markdown, options) {
   if (options != null && typeof options !== 'object') throw new TypeError('render(markdown, options): options must be an object');
-  const { images = true } = options ?? {};
+  const { images = true, dir = 'auto' } = options ?? {};
   if (typeof images !== 'boolean') throw new TypeError('render(markdown, { images }): images must be a boolean');
+  if (!['auto', 'rtl', 'ltr'].includes(dir)) throw new TypeError("render(markdown, { dir }): dir must be 'auto', 'rtl' or 'ltr'");
   if (markdown == null) return '';
   if (typeof markdown !== 'string') throw new TypeError('render(markdown): expected a string');
-  return (images ? md : mdNoImages).render(markdown);
+  return rendererFor(images, dir).render(markdown);
 }

@@ -1,13 +1,48 @@
 {
   "name": "arabic-ai-kit",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Markdown to HTML with correct dir attributes for mixed Arabic and English text (local draft).",
+  "version": "1.0.0",
+  "description": "Render Markdown from AI chat answers with the right dir attribute for mixed Arabic and English text.",
+  "keywords": [
+    "arabic",
+    "rtl",
+    "bidi",
+    "markdown",
+    "llm",
+    "chat",
+    "i18n",
+    "direction",
+    "hebrew",
+    "persian"
+  ],
+  "license": "MIT",
+  "author": "Khodor Rifaii",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhodorRifaii/arabic-ai-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KhodorRifaii/arabic-ai-kit/issues"
+  },
+  "homepage": "https://github.com/KhodorRifaii/arabic-ai-kit#readme",
   "type": "module",
   "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "SKILL.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node test/all.js",
-    "test:big": "node test/big.js"
+    "test:big": "node test/big.js",
+    "test:browser": "node test/browser.mjs"
   },
   "dependencies": {
     "markdown-it": "^15.0.3"
