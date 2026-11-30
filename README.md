@@ -87,6 +87,36 @@ Control characters, escape sequences and invisible characters from the input are
 
 ## 🔌 Works with
 
+### React
+
+```jsx
+import { useMemo } from 'react';
+import { render } from 'arabic-ai-kit';
+
+export function Answer({ text, streaming }) {
+  // Re-render the full text on every update; the direction follows the text as it grows.
+  const html = useMemo(() => render(text, { images: false, detect: 'majority' }), [text]);
+  return <div className="answer" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+```
+
+The output is already escaped and has no scripts, so `dangerouslySetInnerHTML` is safe for model output as long as you keep `images: false` for untrusted answers.
+
+### Plain HTML
+
+```html
+<script type="importmap">
+  { "imports": { "markdown-it": "https://cdn.jsdelivr.net/npm/markdown-it@15.0.3/+esm" } }
+</script>
+<div id="answer"></div>
+<script type="module">
+  import { render } from 'https://cdn.jsdelivr.net/npm/arabic-ai-kit@1.1.0/src/index.js';
+  document.getElementById('answer').innerHTML = render('اسمي Omar\n\n- عنصر أول\n- item two');
+</script>
+```
+
+### Other
+
 - **Chat UIs in React, Vue, Svelte or plain HTML.** Call `render` on the message text and insert the result.
 - **Streaming answers.** Call `render` on the full text so far each time a chunk arrives; the direction updates as the text grows.
 - **CLI tools.** Use `renderTerminal` for the output.
@@ -139,7 +169,7 @@ The fixtures are plain JSON, described in [`fixtures/README.md`](fixtures/README
 - Direction follows the first-strong rule by default, not the full Unicode bidi algorithm. `detect: 'majority'` counts words, so a line with more Latin words than Arabic ones may go left-to-right; a tie leaves the direction to the browser.
 - With `breaks`, lines that look like Markdown (starting with `-`, `>` or `#`) keep their Markdown meaning.
 - Terminal output depends on the terminal's bidi support.
-- Markdown is whatever `markdown-it` supports by default (CommonMark plus tables).
+- Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Arabic-Indic numbers at the start of a line (`١.`) are not recognised as list markers; use `1.`.
 
 Open problems are tracked in [Issues](https://github.com/KhodorRifaii/arabic-ai-kit/issues).
 

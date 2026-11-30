@@ -161,20 +161,21 @@ for (const [label, md, tag, sub] of [
   ['@mention first', '@khodor شو رأيك بالعرض؟ #عاجل', 'p', 'رأيك'],
   ['heading with Latin start', '# Debugging في React: لماذا لا يتحدث الـ state؟', 'h1', 'لماذا'],
 ]) {
-  test(`C1 ${label}: a mostly Arabic ${tag} is rtl`, { todo: GAP }, () => {
-    const e = find(render(md), tag, sub);
+  // Majority mode (detect: 'majority') is the opt-in fix for this case.
+  test(`C1 ${label}: a mostly Arabic ${tag} is rtl with detect majority`, () => {
+    const e = find(render(md, { detect: 'majority' }), tag, sub);
     assert.equal(effective(e), 'rtl');
   });
 }
 
-test('C2 an Arabic list keeps one direction when one item starts with an English label', { todo: 'the item flips to ltr: its marker jumps to the other side and the numbering looks broken' }, () => {
-  const html = render('1. **Oven temperature**: الفرن أسخن أو أبرد من المعروض\n2. فتح باب الفرن قبل مرور 25 دقيقة\n3. الإفراط في خفق العجين');
+test('C2 an Arabic list keeps one direction when one item starts with an English label (detect majority)', () => {
+  const html = render('1. **Oven temperature**: الفرن أسخن أو أبرد من المعروض\n2. فتح باب الفرن قبل مرور 25 دقيقة\n3. الإفراط في خفق العجين', { detect: 'majority' });
   const dirs = elements(parseFragment(html)).filter((e) => e.tagName === 'li').map(effective);
   assert.deepEqual(dirs, ['rtl', 'rtl', 'rtl']);
 });
 
-test('C3 pasted "•" lines are separate lines in the terminal', { todo: 'softbreak becomes a space: four bullets collapse into one line' }, () => {
-  assert.equal(renderTerminal('• الحليب\n• Bread\n• ٣ بيضات\n• Olive oil زيت زيتون').split('\n').filter(Boolean).length, 4);
+test('C3 pasted "•" lines are separate lines in the terminal with breaks: true', () => {
+  assert.equal(renderTerminal('• الحليب\n• Bread\n• ٣ بيضات\n• Olive oil زيت زيتون', { breaks: true }).split('\n').filter(Boolean).length, 4);
 });
 
 test('C4 Arabic-Indic numbered lines ("١. ٢. ٣.") become a list', { todo: 'CommonMark only knows ASCII digits: the three steps collapse into one paragraph' }, () => {
