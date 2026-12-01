@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Majority mode: a top-level quote, list or table whose own text is a tie uses its first strong letter. Blocks inside containers keep the inherited direction.
+- Majority mode: URLs, e-mail addresses and autolinks are not counted as words. Trade-off: a sentence that starts in English and contains a URL followed by Arabic words (for example `open https://x.com افتح`) can now be right-to-left.
+- Majority mode stays linear on long runs of brackets and quotes.
+
 ## 1.1.0
 
 - Terminal output: `renderTerminal()` returns plain text with one line per block, bullets or numbers, quote bars, indented code and tables. Control characters and hidden Unicode from the input are removed.

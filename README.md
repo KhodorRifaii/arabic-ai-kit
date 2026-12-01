@@ -166,7 +166,7 @@ The fixtures are plain JSON, described in [`fixtures/README.md`](fixtures/README
 
 - Nesting deeper than about 100 levels (quotes or list items) is cut off by markdown-it's default limit. Text beyond it is dropped.
 - Streaming re-renders the whole text on every update: about 60 ms per megabyte. Typical answers under 100 KB are fine; for very long documents, render in chunks or throttle the updates.
-- Direction follows the first-strong rule by default, not the full Unicode bidi algorithm. `detect: 'majority'` counts words, so a line with more Latin words than Arabic ones may go left-to-right; a tie leaves the direction to the browser.
+- Direction follows the first-strong rule by default, not the full Unicode bidi algorithm. `detect: 'majority'` counts words; URLs and e-mail addresses are not counted as words. A tie on a paragraph leaves the direction to the browser; a tie on a top-level quote, list or table uses its first strong letter. A line with more Latin words than Arabic ones may still go left-to-right.
 - With `breaks`, lines that look like Markdown (starting with `-`, `>` or `#`) keep their Markdown meaning.
 - Terminal output depends on the terminal's bidi support.
 - Markdown is whatever `markdown-it` supports by default (CommonMark plus tables). Arabic-Indic numbers at the start of a line (`١.`) are not recognised as list markers; use `1.`.
