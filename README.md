@@ -120,7 +120,7 @@ The output is already escaped and has no scripts, so `dangerouslySetInnerHTML` i
 - **Chat UIs in React, Vue, Svelte or plain HTML.** Call `render` on the message text and insert the result.
 - **Streaming answers.** Call `render` on the full text so far each time a chunk arrives; the direction updates as the text grows.
 - **CLI tools.** Use `renderTerminal` for the output.
-- **AI assistants.** The repository includes a [`SKILL.md`](SKILL.md), so an assistant that reads skills can apply the same rules. To install it as a Claude skill, copy the repository folder into `~/.claude/skills/arabic-ai-kit`.
+- **AI assistants.** The repository includes a [`SKILL.md`](SKILL.md), so an assistant that reads skills can apply the same rules. To install it as an agent skill, copy the repository folder into your agent's skills folder, for example `~/.claude/skills/arabic-ai-kit`.
 
 ## 🔍 How the direction is chosen
 
