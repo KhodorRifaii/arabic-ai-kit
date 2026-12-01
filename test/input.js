@@ -117,3 +117,10 @@ test('URL fix: a URL or e-mail does not outvote the Arabic words around it in ma
   assert.match(render('شوف هالرابط https://example.com/ar/page وقللي رأيك', { detect: 'majority' }), /<p dir="rtl">/);
   assert.match(render('راسلني على support@example.com أو اتصل', { detect: 'majority' }), /<p dir="rtl">/);
 });
+
+test('majority mode stays linear on long runs of brackets and quotes', () => {
+  const start = Date.now();
+  render('['.repeat(200000), { detect: 'majority' });
+  render('"'.repeat(100000), { detect: 'majority' });
+  assert.ok(Date.now() - start < 1000, 'took ' + (Date.now() - start) + ' ms');
+});

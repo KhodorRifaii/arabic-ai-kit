@@ -33,8 +33,10 @@ export function firstStrong(text) {
  * firstStrong. Opt-in alternative to the first-strong rule (option detect: 'majority').
  */
 // URL, e-mail and autolink tokens are Latin by construction, not language: skip them in the word count.
-const URLISH = /^[<(\[«"']*(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.|[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+)/i;
-const isUrlish = (tok) => URLISH.test(tok);
+const URLISH = /^(?:[a-z][a-z0-9+.-]*:\/\/|mailto:|www\.|[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+)/i;
+// Strip leading brackets and quotes first (a separate linear pass): putting them in the regex
+// made it quadratic on long runs of '[' or quotes.
+const isUrlish = (tok) => URLISH.test(tok.replace(/^[<(\[«"']+/, ''));
 export function majorityStrong(text) {
   // Count WORDS, not letters: a long Latin token (URL, e-mail, identifier, English gloss in
   // parentheses) must not outvote the Arabic words around it. Each whitespace-separated token with
